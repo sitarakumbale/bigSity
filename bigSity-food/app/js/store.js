@@ -53,6 +53,7 @@ function friendly(err) {
   if (/Invalid login credentials/i.test(m)) return "That email and password don't match.";
   if (/User already registered/i.test(m)) return "There's already an account with that email. Try signing in.";
   if (/Password should be/i.test(m)) return "Passwords need at least 6 characters.";
+  if (/permission denied for (table|function)/i.test(m)) return "You're signed in, but the database isn't fully set up yet. Run supabase/grants.sql in the Supabase SQL Editor (see SETUP.md), then tap Try again.";
   return m.replace(/^.*?ERROR:\s*/, "");
 }
 const fail = (error) => { if (error) throw error; };
@@ -131,6 +132,12 @@ async function enterRemote(session) {
   return "ready";
 }
 
+// Signed in fine, but loading the list failed: flag it so the screen doesn't send people back to the form.
+async function enterAfterAuth(session) {
+  try { return await enterRemote(session); }
+  catch (e) { const err = new Error(friendly(e)); err.afterAuth = true; throw err; }
+}
+
 // Optimistic change: update the screen now, roll back by reloading if the server says no.
 function patchLocalState(id, patch) {
   state = { ...state, restaurants: state.restaurants.map((r) => (r.id === id ? { ...r, ...patch, updatedAt: now() } : r)) };
@@ -181,20 +188,20 @@ export const store = {
     if (!configured) { mode = "local"; return "ready"; }
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return "signed-out";
-    return enterRemote(session);
+    return enterAfterAuth(session);
   },
 
   // ----- account -----
   async signIn(email, password) {
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) throw new Error(friendly(error));
-    return enterRemote(data.session);
+    return enterAfterAuth(data.session);
   },
   async signUp(email, password) {
     const { data, error } = await sb.auth.signUp({ email, password });
     if (error) throw new Error(friendly(error));
     if (!data.session) throw new Error("Account made, but Supabase wants email confirmation. Turn off \"Confirm email\" (see the setup guide), then sign in.");
-    return enterRemote(data.session);
+    return enterAfterAuth(data.session);
   },
   async signOut() { await sb.auth.signOut(); location.reload(); },
   get email() { return myEmail; },

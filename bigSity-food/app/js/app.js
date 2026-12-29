@@ -574,7 +574,7 @@ async function boot() {
   try {
     status = await store.init({ shareToken });
   } catch (err) {
-    return showMessage("Couldn't open bigSity", err.message || String(err));
+    return showMessage("Couldn't open bigSity", err.message || String(err), { signOut: store.mode === "remote" });
   }
   if (status === "shared") {
     S.readOnly = true;

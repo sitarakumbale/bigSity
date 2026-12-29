@@ -24,9 +24,11 @@ function setError(el, msg) {
   e.hidden = !msg;
 }
 
-export function showMessage(title, text) {
-  const el = show(`<h1 class="h">${esc(title)}</h1><p class="meta">${esc(text)}</p><button class="btn primary block" id="retry">Try again</button>`);
+export function showMessage(title, text, { signOut = false } = {}) {
+  const el = show(`<h1 class="h">${esc(title)}</h1><p class="meta">${esc(text)}</p><button class="btn primary block" id="retry">Try again</button>
+    ${signOut ? '<button class="btn block" id="out">Sign out</button>' : ""}`);
   el.querySelector("#retry").onclick = () => location.reload();
+  el.querySelector("#out")?.addEventListener("click", () => store.signOut());
 }
 
 // Resolves once the app can start.
@@ -63,6 +65,7 @@ function signIn(next) {
         const email = String(fd.get("email")).trim(), pw = String(fd.get("pw"));
         next(await (creating ? store.signUp(email, pw) : store.signIn(email, pw)));
       } catch (err) {
+        if (err.afterAuth) return showMessage("Almost there", err.message, { signOut: true });
         setError(el, err.message);
         busy(btn, false, creating ? "Create account" : "Sign in");
       }
