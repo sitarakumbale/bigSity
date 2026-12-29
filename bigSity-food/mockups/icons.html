@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bigSity — icon options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #FBF6EE; color: #2A211B; font-family: Inter, system-ui, sans-serif; padding: 32px 24px 60px; }
+  h1 { font-family: Fraunces, Georgia, serif; font-size: 30px; }
+  p.sub { color: #8A7B6E; margin-top: 6px; max-width: 640px; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 20px; margin-top: 26px; max-width: 1150px; }
+  .card { background: #fff; border: 1px solid #EADFD0; border-radius: 18px; padding: 18px; }
+  .top { display: flex; gap: 18px; align-items: center; }
+  .big svg { width: 120px; height: 120px; border-radius: 27px; display: block; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  .num { font-size: 12px; font-weight: 700; color: #D2452F; letter-spacing: .06em; }
+  .name { font-family: Fraunces, Georgia, serif; font-size: 21px; margin-top: 2px; }
+  .desc { color: #8A7B6E; font-size: 13.5px; margin-top: 4px; line-height: 1.45; }
+  .sizes { display: flex; align-items: flex-end; gap: 14px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed #EADFD0; }
+  .sizes div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #8A7B6E; }
+  .s64 svg { width: 64px; height: 64px; border-radius: 14px; display: block; }
+  .s32 svg { width: 32px; height: 32px; border-radius: 7px; display: block; }
+  .s16 svg { width: 16px; height: 16px; border-radius: 3px; display: block; }
+  .tab { margin-left: auto; display: flex; align-items: center; gap: 7px; background: #DEE1E6; border-radius: 9px 9px 0 0; padding: 7px 12px; font-size: 12px; color: #202124; min-width: 140px; }
+  .tab svg { width: 16px; height: 16px; border-radius: 3px; }
+  .phone { display: flex; gap: 12px; margin-top: 14px; padding: 12px; border-radius: 14px; background: linear-gradient(160deg, #3d4f6b, #8b6f5a); }
+  .phone div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; color: #fff; }
+  .phone svg { width: 46px; height: 46px; border-radius: 11px; display: block; }
+  .phone i { width: 46px; height: 46px; border-radius: 11px; background: rgba(255,255,255,.25); display: block; }
+</style>
+</head>
+<body>
+<h1>bigSity: icon options, round 4</h1>
+<p class="sub">Starting from W5 (the window with a glass and sparkles): windows with just stars, and a dancing person for the "going out" side. W5 is at the end for comparison. Pick one, or mix.</p>
+<div class="grid" id="grid"></div>
+
+<script>
+const R = "#D2452F", O = "#5E7A3A", C = "#FBF6EE", D = "#2A211B", S = "#E3A21A";
+const SKY_CLIP = (id, shape) => `<clipPath id="${id}">${shape}</clipPath>`;
+const ARCH = "M136 424V236a120 120 0 0 1 240 0v188z";
+const win = (id, inside, fill = C) => `<rect width="512" height="512" fill="${R}"/><clipPath id="${id}"><path d="${ARCH}"/></clipPath><path d="${ARCH}" fill="${fill}"/><g clip-path="url(#${id})">${inside}</g><rect x="112" y="418" width="288" height="26" rx="13" fill="${C}"/>`;
+// 4-point sparkle
+const spark = (x, y, r, col = S) => `<path d="M${x} ${y - r}Q${x + r * 0.18} ${y - r * 0.18} ${x + r} ${y}Q${x + r * 0.18} ${y + r * 0.18} ${x} ${y + r}Q${x - r * 0.18} ${y + r * 0.18} ${x - r} ${y}Q${x - r * 0.18} ${y - r * 0.18} ${x} ${y - r}z" fill="${col}"/>`;
+const dot = (x, y, r, col) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/>`;
+// dancing figure: one arm up, one out, mid-kick
+const dancer = (col, glass = false) => `<g fill="none" stroke="${col}" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M258 236l-14 74"/><path d="M256 250l42-48${glass ? "" : "l10-26"}"/><path d="M254 254l-52 20"/>
+  <path d="M244 310l40 40 8 52"/><path d="M244 310l-26 48-34 26"/></g>${dot(264, 202, 24, col)}
+  ${glass ? `<path d="M296 150h36c0 28-8 44-18 44s-18-16-18-44z" fill="${col}"/><path d="M299 166h30c-2 16-7 26-15 26s-13-10-15-26z" fill="${R}"/><path d="M314 192v22" stroke="${col}" stroke-width="7"/>` : ""}`;
+// path above draws head separately so it sits on top
+const ICONS = [
+  { id: "S1", name: "Starry window", desc: "Just the night sky: gold sparkles and a few cream stars in a dark window. Calm and simple.",
+    svg: win("s1", spark(206, 196, 30) + spark(312, 176, 18) + spark(292, 300, 38) + spark(188, 330, 14) + dot(250, 150, 5, C) + dot(352, 250, 6, C) + dot(170, 258, 5, C) + dot(230, 386, 5, C) + dot(346, 372, 5, C), D) },
+  { id: "S2", name: "Stars on cream", desc: "The same idea on the cream window, with red and gold sparkles. Brighter and warmer.",
+    svg: win("s2", spark(210, 210, 34, R) + spark(310, 180, 20, S) + spark(296, 306, 42, S) + spark(186, 338, 16, R) + spark(352, 380, 12, R)) },
+  { id: "S3", name: "Dancer", desc: "A little dancing figure in the window with sparkles around. Fun: going out, music, events.",
+    svg: win("s3", dancer(D) + spark(186, 186, 18) + spark(338, 268, 22) + spark(320, 380, 11)) },
+  { id: "S4", name: "Dancer at night", desc: "The dancer in cream against the night window, with gold stars. Reads well at small sizes.",
+    svg: win("s4", dancer(C) + spark(186, 186, 18) + spark(338, 268, 22) + spark(196, 360, 10) + dot(330, 160, 5, C), D) },
+  { id: "S5", name: "Dancer with a glass", desc: "Dancing with a glass of wine raised. Dinner, drinks and a night out together.",
+    svg: win("s5", dancer(D, true) + spark(182, 190, 18) + spark(350, 270, 16) + spark(330, 386, 10)) },
+  { id: "S6", name: "Cheers at night", desc: "W5's wine glass, but in cream on a night window full of stars.",
+    svg: win("s6", `<path d="M212 196h88c0 64-18 104-44 104s-44-40-44-104z" fill="${C}"/><path d="M219 242h74c-5 36-19 58-37 58s-32-22-37-58z" fill="${R}"/><rect x="250" y="298" width="12" height="92" fill="${C}"/><ellipse cx="256" cy="396" rx="44" ry="10" fill="${C}"/>${spark(334, 210, 22)}${spark(180, 176, 14)}${spark(346, 300, 11)}${dot(196, 270, 5, C)}${dot(300, 150, 5, C)}`, D) },
+  { id: "Round 3 · W5", name: "Cheers", desc: "For comparison: the one you picked as the starting point.",
+    svg: win("w5", `<path d="M212 196h88c0 64-18 104-44 104s-44-40-44-104z" fill="${D}"/><path d="M219 242h74c-5 36-19 58-37 58s-32-22-37-58z" fill="${R}"/><rect x="250" y="298" width="12" height="92" fill="${D}"/><ellipse cx="256" cy="396" rx="44" ry="10" fill="${D}"/>${spark(330, 210, 22)}${spark(178, 176, 14)}${spark(342, 292, 11)}`) },
+];
+const OLD = [
+  { name: "Map pin & fork", desc: "A cream map pin with a fork inside, on tomato red. Says \"places to eat\" at a glance.",
+    svg: `<rect width="512" height="512" fill="${R}"/><path d="M256 92c-77 0-138 60-138 136 0 98 138 196 138 196s138-98 138-196c0-76-61-136-138-136z" fill="${C}"/><path d="M226 150v62a22 22 0 0 0 22 22v86M270 150v62a22 22 0 0 1-22 22M248 150v50" fill="none" stroke="${D}" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>` },
+  { name: "Skyline at sunset", desc: "A little city skyline in front of a red sun. Leans into the \"bigSity\" name.",
+    svg: `<rect width="512" height="512" fill="${C}"/><circle cx="256" cy="250" r="128" fill="${R}"/><path d="M60 420V300h50v-40h44v70h36V210h60v80h30v-60h56v100h34v-50h50v40h32v100z" fill="${D}"/><rect x="60" y="420" width="392" height="32" fill="${O}"/>` },
+  { name: "Big serif B", desc: "A chunky cream B in the app's heading font, on tomato red. Simple and bold.",
+    svg: `<rect width="512" height="512" fill="${R}"/><text x="256" y="372" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="900" font-size="330" fill="${C}">B</text>` },
+  { name: "Plate with fork & knife", desc: "A cream plate with a red fork and knife, on olive green. Classic and calm.",
+    svg: `<rect width="512" height="512" fill="${O}"/><circle cx="256" cy="256" r="150" fill="${C}"/><circle cx="256" cy="256" r="104" fill="none" stroke="#E6DAC6" stroke-width="10"/><path d="M196 140v80a24 24 0 0 0 24 24v128M244 140v80a24 24 0 0 1-24 24M220 140v64M316 372V140c-26 14-40 50-40 100h40" fill="none" stroke="${R}" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>` },
+  { name: "Star pin", desc: "A red pin with a gold star: your rated places on a map. Works well tiny.",
+    svg: `<rect width="512" height="512" fill="${C}"/><path d="M256 70c-84 0-150 64-150 146 0 108 150 226 150 226s150-118 150-226c0-82-66-146-150-146z" fill="${R}"/><path d="M256 132l26 54 59 8-43 41 11 58-53-28-53 28 11-58-43-41 59-8z" fill="${S}"/>` },
+  { name: "Noodle bowl", desc: "A steaming bowl with chopsticks on tomato red. Playful and food-first.",
+    svg: `<rect width="512" height="512" fill="${R}"/><path d="M96 250h320c0 96-72 166-160 166S96 346 96 250z" fill="${C}"/><rect x="186" y="404" width="140" height="22" rx="11" fill="${C}"/><path d="M300 236L420 96M334 236L444 120" stroke="${D}" stroke-width="16" stroke-linecap="round"/><path d="M190 200c-18-24 18-38 0-64M250 200c-18-24 18-38 0-64" fill="none" stroke="${C}" stroke-width="14" stroke-linecap="round"/>` },
+];
+
+const svg = (inner) => `<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+const other = '<div><i></i>Photos</div><div><i></i>Maps</div>';
+document.getElementById("grid").innerHTML = ICONS.map((ic, i) => `
+  <div class="card">
+    <div class="top"><div class="big">${svg(ic.svg)}</div>
+      <div><div class="num">${ic.id.length <= 2 ? "OPTION " + ic.id : ic.id.toUpperCase()}</div><div class="name">${ic.name}</div><div class="desc">${ic.desc}</div></div></div>
+    <div class="sizes">
+      <div class="s64">${svg(ic.svg)}64</div><div class="s32">${svg(ic.svg)}32</div><div class="s16">${svg(ic.svg)}16</div>
+      <span class="tab">${svg(ic.svg)} bigSity</span>
+    </div>
+    <div class="phone">${other}<div>${svg(ic.svg)}bigSity</div><div><i></i>Notes</div></div>
+  </div>`).join("");
+</script>
+</body>
+</html>

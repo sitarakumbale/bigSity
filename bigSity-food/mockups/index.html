@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restaurant app — design mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Serif+Display&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&family=Space+Grotesk:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #E7E7EA; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1b1b1f; }
+
+  /* ---------- page chrome (neutral) ---------- */
+  .chrome { max-width: 1240px; margin: 0 auto; padding: 28px 24px 8px; }
+  .chrome h1 { font-size: 22px; font-weight: 650; }
+  .chrome p.sub { color: #5c5c66; margin-top: 4px; font-size: 14px; }
+  .pickers { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .pick { border: 2px solid transparent; background: #fff; border-radius: 12px; padding: 10px 14px; cursor: pointer;
+          display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: inherit; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .pick.on { border-color: #1b1b1f; }
+  .pick .aa { font-size: 26px; line-height: 1; width: 36px; text-align: center; }
+  .pick .nm { font-weight: 600; font-size: 14px; }
+  .pick .sw { display: flex; gap: 4px; margin-top: 5px; }
+  .pick .sw i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
+  .about { margin-top: 14px; background: #fff; border-radius: 12px; padding: 12px 16px; font-size: 14px; color: #3a3a44; display: flex; flex-wrap: wrap; gap: 6px 22px; }
+  .about b { color: #1b1b1f; }
+
+  /* ---------- stage + phones ---------- */
+  .stage { display: flex; flex-wrap: wrap; justify-content: center; gap: 36px; padding: 28px 24px 60px; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .col .lbl { font-size: 13px; color: #5c5c66; font-weight: 600; letter-spacing: .02em; }
+  .phone { width: 360px; height: 740px; border-radius: 44px; background: #111; padding: 10px; box-shadow: 0 20px 40px rgba(0,0,0,.18); }
+  .screen { width: 100%; height: 100%; border-radius: 34px; overflow: hidden; position: relative; display: flex; flex-direction: column;
+            background: var(--bg); color: var(--text); font-family: var(--fb); font-size: 14px; }
+  .h { font-family: var(--fh); font-weight: var(--fhw); letter-spacing: var(--fhls); }
+
+  .statusbar { height: 40px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 26px 0; font-size: 13px; font-weight: 600; }
+  .appbar { display: flex; align-items: center; justify-content: space-between; padding: 4px 18px 10px; flex: none; }
+  .brand { font-size: 24px; }
+  .avs { display: flex; align-items: center; gap: 8px; }
+  .av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; border: 2px solid var(--bg); }
+  .av.me { background: var(--accent); color: var(--onAccent); }
+  .av.pt { background: var(--accent2); color: var(--onAccent2); margin-left: -14px; }
+  .iconbtn { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--chip); color: var(--text); }
+  .iconbtn svg { width: 17px; height: 17px; }
+
+  .seg { margin: 0 18px; background: var(--chip); border-radius: 999px; padding: 4px; display: flex; flex: none; }
+  .seg span { flex: 1; text-align: center; padding: 7px 0; border-radius: 999px; font-weight: 600; font-size: 13px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .seg span svg { width: 15px; height: 15px; }
+  .seg span.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+  .chips { display: flex; gap: 8px; padding: 12px 18px 10px; overflow: hidden; flex: none; }
+  .chip { white-space: nowrap; padding: 7px 12px; border-radius: 999px; background: var(--chip); font-size: 12.5px; font-weight: 600; color: var(--text); border: 1px solid transparent; display: flex; align-items: center; gap: 5px; }
+  .chip.on { background: var(--text); color: var(--bg); }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .chip.drop::after { content: ""; width: 6px; height: 6px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-2px); margin-left: 3px; }
+
+  /* map */
+  .map { position: relative; flex: 1; overflow: hidden; }
+  .map svg.base { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pin { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; }
+  .pin .bub { min-width: 34px; height: 26px; padding: 0 7px; border-radius: 13px; display: flex; align-items: center; justify-content: center; gap: 3px;
+              font-size: 12px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+  .pin .bub svg { width: 12px; height: 12px; }
+  .pin .tip { width: 8px; height: 8px; transform: rotate(45deg); margin-top: -5px; }
+  .pin.been .bub, .pin.been .tip { background: var(--accent); color: var(--onAccent); }
+  .pin.want .bub, .pin.want .tip { background: var(--surface); color: var(--accent2); border: 2px solid var(--accent2); }
+  .pin.want .tip { border: 0; border-right: 2px solid var(--accent2); border-bottom: 2px solid var(--accent2); margin-top: -6px; }
+  .pin.sel .bub { transform: scale(1.22); }
+  .legend { position: absolute; top: 10px; left: 12px; background: var(--surface); border-radius: 10px; padding: 6px 10px; font-size: 11px; display: flex; gap: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .legend i { width: 9px; height: 9px; border-radius: 50%; }
+  .sheet { position: absolute; left: 12px; right: 12px; bottom: 12px; background: var(--surface); border-radius: var(--r); padding: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.18); display: flex; gap: 12px; }
+  .sheet .thumb { width: 64px; height: 64px; border-radius: calc(var(--r) - 4px); flex: none; }
+  .fab { position: absolute; right: 16px; bottom: 116px; width: 50px; height: 50px; border-radius: 50%; background: var(--text); color: var(--bg); display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+  .fab svg { width: 22px; height: 22px; }
+
+  .meta { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .price .faded { opacity: .3; }
+  .stars { display: inline-flex; gap: 1px; vertical-align: -2px; }
+  .rrow { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; }
+  .rrow .who { width: 18px; height: 18px; border-radius: 50%; font-size: 9.5px; font-weight: 700; display: grid; place-items: center; }
+  .who.me { background: var(--accent); color: var(--onAccent); }
+  .who.pt { background: var(--accent2); color: var(--onAccent2); }
+  .rnum { font-weight: 700; }
+
+  /* tabs */
+  .tabs { flex: none; display: flex; border-top: 1px solid var(--line); background: var(--surface); padding: 8px 0 22px; }
+  .tabs span { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--muted); }
+  .tabs span.on { color: var(--text); }
+  .tabs svg { width: 22px; height: 22px; }
+
+  /* list */
+  .search { margin: 12px 18px 0; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; color: var(--muted); flex: none; }
+  .search svg { width: 16px; height: 16px; }
+  .count { padding: 0 18px 8px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex: none; }
+  .grid { flex: 1; overflow: hidden; padding: 0 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
+  .tile { background: var(--surface); border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); }
+  .tile .hero { height: 82px; position: relative; display: flex; align-items: flex-end; padding: 8px 10px; }
+  .hero .big { position: absolute; right: 8px; top: -4px; font-size: 64px; line-height: 1; opacity: .22; }
+  .hero .cz { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--surface); color: var(--text); }
+  .badge { position: absolute; top: 8px; left: 8px; font-size: 10.5px; font-weight: 700; padding: 3px 7px; border-radius: 999px; background: var(--accent2); color: var(--onAccent2); display: flex; align-items: center; gap: 3px; }
+  .badge svg { width: 10px; height: 10px; }
+  .tile .body { padding: 9px 10px 11px; }
+  .tile .nm { font-size: 15px; line-height: 1.2; }
+
+  /* detail */
+  .dhero { height: 200px; flex: none; position: relative; }
+  .dhero .big { position: absolute; right: 14px; bottom: -10px; font-size: 150px; line-height: 1; opacity: .2; }
+  .dhero .top { position: absolute; top: 46px; left: 16px; right: 16px; display: flex; justify-content: space-between; }
+  .dhero .iconbtn { background: var(--surface); }
+  .dbody { flex: 1; overflow: hidden; padding: 16px 18px; }
+  .dname { font-size: 30px; line-height: 1.1; }
+  .tags { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .tags .chip { padding: 5px 10px; font-size: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; margin-top: 14px; }
+  .card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-family: var(--fb); font-weight: 700; margin-bottom: 8px; }
+  .rline { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+  .rline .who { width: 26px; height: 26px; border-radius: 50%; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+  .rline .lab { flex: 1; font-weight: 600; }
+  .rline .rnum { width: 30px; text-align: right; }
+  .avg { display: flex; justify-content: space-between; border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 8px; font-size: 12.5px; color: var(--muted); }
+  .avg b { color: var(--text); }
+  .dish { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .dish:last-child { border-bottom: 0; }
+  .dish .dn { flex: 1; font-weight: 600; }
+  .dish .note { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .dish .who { width: 20px; height: 20px; border-radius: 50%; font-size: 9.5px; font-weight: 700; display: grid; place-items: center; }
+  .addd { color: var(--accent); font-weight: 700; font-size: 13px; margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+  .addd svg { width: 15px; height: 15px; }
+</style>
+</head>
+<body>
+
+<div class="chrome">
+  <h1>Restaurant list — design mockups</h1>
+  <p class="sub">Pick a theme to see it on all three screens. Names, places and the app name ("Our Table", now bigSity) are placeholders.</p>
+  <div class="pickers" id="pickers"></div>
+  <div class="about" id="about"></div>
+</div>
+
+<div class="stage" id="stage">
+  <div class="col"><div class="lbl">MAP VIEW (DEFAULT)</div><div class="phone"><div class="screen" id="s-map"></div></div></div>
+  <div class="col"><div class="lbl">TILES + FILTERS</div><div class="phone"><div class="screen" id="s-list"></div></div></div>
+  <div class="col"><div class="lbl">RESTAURANT DETAIL</div><div class="phone"><div class="screen" id="s-detail"></div></div></div>
+</div>
+
+<script>
+const THEMES = {
+  bistro: { name: "Bistro", blurb: "Warm cream, tomato red and olive. Feels like a menu card.",
+    fh: "'Fraunces', serif", fhw: 700, fhls: "-0.01em", fb: "'Inter', sans-serif", fhName: "Fraunces", fbName: "Inter",
+    bg: "#FBF6EE", surface: "#FFFFFF", text: "#2A211B", muted: "#8A7B6E", line: "#EADFD0", chip: "#F2E9DB",
+    accent: "#D2452F", onAccent: "#FFFFFF", accent2: "#5E7A3A", onAccent2: "#FFFFFF", star: "#E3A21A", r: "16px",
+    land: "#F3EBDD", water: "#CADDE0", park: "#DCE5C4", road: "#FFFFFF", minor: "#EADFCC" },
+  night: { name: "Night Market", blurb: "Dark mode first, with saffron and teal like street-food lights.",
+    fh: "'Space Grotesk', sans-serif", fhw: 700, fhls: "-0.02em", fb: "'Inter', sans-serif", fhName: "Space Grotesk", fbName: "Inter",
+    bg: "#15161A", surface: "#1F2026", text: "#F2EFE9", muted: "#9A98A0", line: "#2E2F36", chip: "#272830",
+    accent: "#FFB547", onAccent: "#15161A", accent2: "#4FD1C5", onAccent2: "#15161A", star: "#FFB547", r: "14px",
+    land: "#1C1D22", water: "#173039", park: "#1D2A22", road: "#30313A", minor: "#24252C" },
+  matcha: { name: "Matcha & Clay", blurb: "Soft sage and terracotta. Calm, a little earthy, rounded corners.",
+    fh: "'DM Serif Display', serif", fhw: 400, fhls: "0", fb: "'DM Sans', sans-serif", fhName: "DM Serif Display", fbName: "DM Sans",
+    bg: "#F3F5EC", surface: "#FFFFFF", text: "#1F2A22", muted: "#6F7A70", line: "#DCE2D1", chip: "#E6EBDC",
+    accent: "#C0663F", onAccent: "#FFFFFF", accent2: "#4F7D5C", onAccent2: "#FFFFFF", star: "#D9973A", r: "20px",
+    land: "#EBEFE2", water: "#C6DAD5", park: "#D0E0BF", road: "#FFFFFF", minor: "#DFE4D4" },
+  diner: { name: "Corner Diner", blurb: "Butter yellow, cherry red and navy. Playful and retro.",
+    fh: "'Young Serif', serif", fhw: 400, fhls: "0", fb: "'Work Sans', sans-serif", fhName: "Young Serif", fbName: "Work Sans",
+    bg: "#FFF8E1", surface: "#FFFFFF", text: "#1D2B4F", muted: "#6B7393", line: "#F0E2B4", chip: "#FBEDC2",
+    accent: "#E23B3B", onAccent: "#FFFFFF", accent2: "#2F6FDB", onAccent2: "#FFFFFF", star: "#F2B705", r: "10px",
+    land: "#FFF0C6", water: "#BDD7F0", park: "#D6EABD", road: "#FFFFFF", minor: "#F5E4AE" },
+  ink: { name: "Ink & Cobalt", blurb: "Clean white with one bold blue. Minimal, editorial, lets content lead.",
+    fh: "'Instrument Serif', serif", fhw: 400, fhls: "0", fb: "'Instrument Sans', sans-serif", fhName: "Instrument Serif", fbName: "Instrument Sans",
+    bg: "#FFFFFF", surface: "#F6F6F3", text: "#111111", muted: "#707070", line: "#E4E4E0", chip: "#F0F0EC",
+    accent: "#1F4FFF", onAccent: "#FFFFFF", accent2: "#FF6B3D", onAccent2: "#FFFFFF", star: "#1F4FFF", r: "12px",
+    land: "#F2F2EE", water: "#DAE3EF", park: "#E3E9DD", road: "#FFFFFF", minor: "#E7E7E2" },
+};
+
+const R = [
+  { n: "Lucia's Trattoria", c: "Italian", p: 3, h: "Old Town", s: "been", me: 4.5, pt: 4, x: 32, y: 40, mix: 1 },
+  { n: "Saigon Corner", c: "Vietnamese", p: 1, h: "Eastside", s: "been", me: 4, pt: 4.5, x: 68, y: 31, mix: 2 },
+  { n: "Tandoor House", c: "Indian", p: 2, h: "Riverside", s: "been", me: 5, pt: 4.5, x: 54, y: 63, mix: 1 },
+  { n: "Kumo Sushi", c: "Japanese", p: 4, h: "Midtown", s: "want", x: 44, y: 20, mix: 2 },
+  { n: "La Paloma", c: "Mexican", p: 2, h: "Market St", s: "want", x: 20, y: 70, mix: 1 },
+  { n: "Green Fig", c: "Mediterranean", p: 2, h: "Old Town", s: "been", me: 3.5, pt: 4, x: 80, y: 54, mix: 2 },
+  { n: "Bao & Co", c: "Taiwanese", p: 1, h: "Eastside", s: "want", x: 84, y: 22, mix: 1 },
+];
+
+const I = {
+  map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>',
+  grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  mark: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>',
+  fork: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8a2 2 0 0 1-2 2M17 21V3c-2 1-3 4-3 8h3"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>',
+};
+const STAR = "M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z";
+let uid = 0;
+function stars(r, size = 13) {
+  let s = "";
+  for (let i = 0; i < 5; i++) {
+    const f = Math.max(0, Math.min(1, r - i)), id = "c" + uid++;
+    s += `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path d="${STAR}" fill="var(--line)"/><clipPath id="${id}"><rect width="${24 * f}" height="24"/></clipPath><path d="${STAR}" fill="var(--star)" clip-path="url(#${id})"/></svg>`;
+  }
+  return `<span class="stars">${s}</span>`;
+}
+const price = p => `<span class="price">${"$".repeat(p)}<span class="faded">${"$".repeat(4 - p)}</span></span>`;
+const avg = r => Math.round(((r.me + r.pt) / 2) * 100) / 100;
+const fmt = n => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+const heroBg = r => {
+  const c = r.mix === 1 ? "var(--accent)" : "var(--accent2)";
+  return `background: linear-gradient(135deg, color-mix(in srgb, ${c} 30%, var(--surface)), color-mix(in srgb, ${c} 62%, var(--surface)));`;
+};
+
+const status = `<div class="statusbar"><span>9:41</span><span>●●● ▮</span></div>`;
+const appbar = `<div class="appbar"><div class="brand h">Our Table</div><div class="avs"><span class="av me">M</span><span class="av pt">P</span><span class="iconbtn">${I.share}</span></div></div>`;
+const seg = on => `<div class="seg"><span class="${on === "map" ? "on" : ""}">${I.map}Map</span><span class="${on === "list" ? "on" : ""}">${I.grid}List</span></div>`;
+const tabs = `<div class="tabs"><span class="on">${I.fork}Restaurants</span><span>${I.cal}Events</span></div>`;
+
+function mapScreen() {
+  const sel = R[0];
+  const pins = R.map((r, i) => r.s === "been"
+    ? `<div class="pin been ${i === 0 ? "sel" : ""}" style="left:${r.x}%;top:${r.y}%"><div class="bub">${fmt(avg(r))}</div><div class="tip"></div></div>`
+    : `<div class="pin want" style="left:${r.x}%;top:${r.y}%"><div class="bub">${I.mark}</div><div class="tip"></div></div>`).join("");
+  const minor = [12, 24, 36, 60, 72, 84, 96].map(v => `<line x1="0" y1="${v}" x2="100" y2="${v - 3}" stroke="var(--minor)" stroke-width="3" vector-effect="non-scaling-stroke"/><line x1="${v}" y1="0" x2="${v + 4}" y2="100" stroke="var(--minor)" stroke-width="3" vector-effect="non-scaling-stroke"/>`).join("");
+  return `${status}${appbar}${seg("map")}
+  <div class="chips"><span class="chip on">All</span><span class="chip"><i class="dot" style="background:var(--accent)"></i>Been</span><span class="chip"><i class="dot" style="background:var(--accent2)"></i>Want to go</span><span class="chip drop">Cuisine</span><span class="chip drop">Price</span></div>
+  <div class="map">
+    <svg class="base" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <rect width="100" height="100" fill="var(--land)"/>
+      ${minor}
+      <rect x="8" y="8" width="20" height="16" rx="3" fill="var(--park)"/>
+      <rect x="60" y="40" width="16" height="11" rx="3" fill="var(--park)"/>
+      <path d="M-5 78 C 20 72, 35 88, 55 80 S 85 62, 105 68 L105 82 C 85 78, 60 95, 40 95 S 10 88,-5 90Z" fill="var(--water)"/>
+      <line x1="0" y1="47" x2="100" y2="42" stroke="var(--road)" stroke-width="7" vector-effect="non-scaling-stroke"/>
+      <line x1="36" y1="0" x2="46" y2="100" stroke="var(--road)" stroke-width="7" vector-effect="non-scaling-stroke"/>
+      <line x1="72" y1="0" x2="63" y2="100" stroke="var(--road)" stroke-width="6" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div class="legend"><span><i style="background:var(--accent)"></i>Been · avg rating</span><span><i style="background:var(--accent2)"></i>Want to go</span></div>
+    ${pins}
+    <div class="fab">${I.plus}</div>
+    <div class="sheet">
+      <div class="thumb" style="${heroBg(sel)}"></div>
+      <div style="flex:1;min-width:0">
+        <div class="h" style="font-size:17px">${sel.n}</div>
+        <div class="meta">${sel.c} · ${price(sel.p)} · ${sel.h}</div>
+        <div class="rrow"><span class="who me">M</span>${stars(sel.me, 12)}<span class="rnum">${fmt(sel.me)}</span>
+          <span class="who pt" style="margin-left:6px">P</span>${stars(sel.pt, 12)}<span class="rnum">${fmt(sel.pt)}</span></div>
+      </div>
+    </div>
+  </div>${tabs}`;
+}
+
+function listScreen() {
+  const items = [R[0], R[3], R[2], R[1], R[4], R[5]];
+  const tiles = items.map(r => `
+    <div class="tile">
+      <div class="hero" style="${heroBg(r)}">
+        <span class="big h">${r.n[0]}</span>
+        ${r.s === "want" ? `<span class="badge">${I.mark}Want to go</span>` : ""}
+        <span class="cz">${r.c}</span>
+      </div>
+      <div class="body">
+        <div class="nm h">${r.n}</div>
+        <div class="meta">${price(r.p)} · ${r.h}</div>
+        ${r.s === "been"
+          ? `<div class="rrow">${stars(avg(r), 12)}<span class="rnum">${fmt(avg(r))}</span></div>`
+          : `<div class="rrow" style="color:var(--muted)">Not rated yet</div>`}
+      </div>
+    </div>`).join("");
+  return `${status}${appbar}${seg("list")}
+  <div class="search">${I.search}Search restaurants or dishes</div>
+  <div class="chips"><span class="chip on">All</span><span class="chip">Been</span><span class="chip">Want to go</span><span class="chip drop">Cuisine</span><span class="chip drop">$–$$</span></div>
+  <div class="count"><span>7 places</span><span>Sort: Top rated ▾</span></div>
+  <div class="grid">${tiles}</div>${tabs}`;
+}
+
+function detailScreen() {
+  const r = R[0];
+  const dishes = [["Cacio e pepe", "Peppery, perfect", "me"], ["Burrata with peaches", "Summer only?", "pt"], ["Tiramisu", "Share one, not two", "me"]];
+  return `<div class="dhero" style="${heroBg(r)}"><span class="big h">${r.n[0]}</span>
+    <div class="top"><span class="iconbtn">${I.back}</span><span style="display:flex;gap:8px"><span class="iconbtn">${I.edit}</span><span class="iconbtn">${I.share}</span></span></div></div>
+  <div class="dbody">
+    <div class="dname h">${r.n}</div>
+    <div class="tags"><span class="chip">${r.c}</span><span class="chip">${price(r.p)}</span><span class="chip">${r.h}</span><span class="chip"><i class="dot" style="background:var(--accent)"></i>Been · Oct 12</span></div>
+    <div class="card"><h3>Our ratings</h3>
+      <div class="rline"><span class="who me">M</span><span class="lab">Me</span>${stars(r.me, 17)}<span class="rnum">${fmt(r.me)}</span></div>
+      <div class="rline"><span class="who pt">P</span><span class="lab">Partner</span>${stars(r.pt, 17)}<span class="rnum">${fmt(r.pt)}</span></div>
+      <div class="avg"><span>Average</span><b>${fmt(avg(r))} / 5</b></div>
+    </div>
+    <div class="card"><h3>Dishes we liked</h3>
+      ${dishes.map(d => `<div class="dish"><div class="dn">${d[0]}<div class="note">${d[1]}</div></div><span class="who ${d[2]}">${d[2] === "me" ? "M" : "P"}</span></div>`).join("")}
+      <div class="addd">${I.plus}Add a dish</div>
+    </div>
+  </div>`;
+}
+
+function apply(key) {
+  const t = THEMES[key], st = document.getElementById("stage");
+  ["fh","fhw","fhls","fb","bg","surface","text","muted","line","chip","accent","onAccent","accent2","onAccent2","star","r","land","water","park","road","minor"]
+    .forEach(k => st.style.setProperty("--" + k, t[k]));
+  document.querySelectorAll(".pick").forEach(b => b.classList.toggle("on", b.dataset.k === key));
+  document.getElementById("about").innerHTML =
+    `<span><b>${t.name}:</b> ${t.blurb}</span><span><b>Headings:</b> ${t.fhName}</span><span><b>Body:</b> ${t.fbName}</span>`;
+}
+
+document.getElementById("pickers").innerHTML = Object.entries(THEMES).map(([k, t]) => `
+  <button class="pick" data-k="${k}" onclick="apply('${k}')">
+    <span class="aa" style="font-family:${t.fh};font-weight:${t.fhw}">Aa</span>
+    <span><div class="nm">${t.name}</div><div class="sw">${[t.bg, t.accent, t.accent2, t.text].map(c => `<i style="background:${c}"></i>`).join("")}</div></span>
+  </button>`).join("");
+
+document.getElementById("s-map").innerHTML = mapScreen();
+document.getElementById("s-list").innerHTML = listScreen();
+document.getElementById("s-detail").innerHTML = detailScreen();
+apply("bistro");
+</script>
+</body>
+</html>

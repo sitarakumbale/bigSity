@@ -1,0 +1,6 @@
+# test copy made by tools/make_test_app.py
+bigSity-food/tools/_test-app/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

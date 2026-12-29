@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bigSity — logo comparison</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #FBF6EE; color: #2A211B; font-family: Inter, system-ui, sans-serif; padding: 32px 24px 60px; }
+  h1 { font-family: Fraunces, Georgia, serif; font-size: 30px; }
+  p.sub { color: #8A7B6E; margin-top: 6px; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px; margin-top: 26px; max-width: 980px; }
+  .card { background: #fff; border: 1px solid #EADFD0; border-radius: 20px; padding: 22px; }
+  .lbl { font-size: 12px; font-weight: 700; color: #D2452F; letter-spacing: .07em; }
+  .name { font-family: Fraunces, Georgia, serif; font-size: 24px; margin: 2px 0 16px; }
+  .hero { display: flex; justify-content: center; padding: 10px 0 18px; }
+  .hero svg { width: 200px; height: 200px; border-radius: 45px; box-shadow: 0 6px 20px rgba(0,0,0,.14); }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: #8A7B6E; margin: 18px 0 8px; }
+  .sizes { display: flex; align-items: flex-end; gap: 16px; }
+  .sizes div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #8A7B6E; }
+  .sizes svg { display: block; }
+  .tabbar { background: #DEE1E6; border-radius: 10px; padding: 6px 6px 0; display: flex; gap: 4px; }
+  .tab { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 8px 8px 0 0; padding: 8px 12px; font-size: 12.5px; min-width: 170px; }
+  .tab.off { background: transparent; color: #5f6368; min-width: 120px; }
+  .tab svg { width: 16px; height: 16px; border-radius: 3px; }
+  .tab i { width: 16px; height: 16px; border-radius: 3px; background: #9aa0a6; display: block; }
+  .phone { display: flex; gap: 16px; padding: 16px; border-radius: 16px; background: linear-gradient(160deg, #3d4f6b, #8b6f5a); }
+  .phone div { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; color: #fff; }
+  .phone svg { width: 58px; height: 58px; border-radius: 13px; display: block; }
+  .phone i { width: 58px; height: 58px; border-radius: 13px; background: rgba(255,255,255,.25); display: block; }
+  .apphead { display: flex; align-items: center; justify-content: space-between; background: #FBF6EE; border: 1px solid #EADFD0; border-radius: 14px; padding: 12px 14px; }
+  .apphead .b { font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 24px; display: flex; align-items: center; gap: 10px; }
+  .apphead svg { width: 30px; height: 30px; border-radius: 8px; }
+  .apphead .g { width: 34px; height: 34px; border-radius: 50%; background: #F2E9DB; }
+</style>
+</head>
+<body>
+<h1>bigSity: logo comparison</h1>
+<p class="sub">S6 (the starry wine-glass window) next to a text-only "bigSity" logo, shown everywhere the logo appears.</p>
+<div class="cols" id="cols"></div>
+
+<script>
+const R = "#D2452F", C = "#FBF6EE", D = "#2A211B", S = "#E3A21A";
+const spark = (x, y, r, col = S) => `<path d="M${x} ${y - r}Q${x + r * 0.18} ${y - r * 0.18} ${x + r} ${y}Q${x + r * 0.18} ${y + r * 0.18} ${x} ${y + r}Q${x - r * 0.18} ${y + r * 0.18} ${x - r} ${y}Q${x - r * 0.18} ${y - r * 0.18} ${x} ${y - r}z" fill="${col}"/>`;
+const ARCH = "M136 424V236a120 120 0 0 1 240 0v188z";
+let n = 0;
+const S6 = () => { const id = "a" + n++; return `<rect width="512" height="512" fill="${R}"/><clipPath id="${id}"><path d="${ARCH}"/></clipPath><path d="${ARCH}" fill="${D}"/><g clip-path="url(#${id})"><path d="M212 196h88c0 64-18 104-44 104s-44-40-44-104z" fill="${C}"/><path d="M219 242h74c-5 36-19 58-37 58s-32-22-37-58z" fill="${R}"/><rect x="250" y="298" width="12" height="92" fill="${C}"/><ellipse cx="256" cy="396" rx="44" ry="10" fill="${C}"/>${spark(334, 210, 22)}${spark(180, 176, 14)}${spark(346, 300, 11)}<circle cx="196" cy="270" r="5" fill="${C}"/><circle cx="300" cy="150" r="5" fill="${C}"/></g><rect x="112" y="418" width="288" height="26" rx="13" fill="${C}"/>`; };
+const TEXT = () => `<rect width="512" height="512" fill="${R}"/><text x="256" y="296" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="900" font-size="128" letter-spacing="-3" fill="${C}">bigSity</text>`;
+const svg = (inner, size) => `<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" ${size ? `width="${size}" height="${size}" style="border-radius:${size * 0.22}px"` : ""}>${inner}</svg>`;
+
+const opts = [
+  { lbl: "OPTION 1", name: "S6: starry wine-glass window", icon: S6 },
+  { lbl: "OPTION 2", name: "Text only: bigSity", icon: TEXT },
+];
+document.getElementById("cols").innerHTML = opts.map((o) => `
+  <div class="card">
+    <div class="lbl">${o.lbl}</div><div class="name">${o.name}</div>
+    <div class="hero">${svg(o.icon())}</div>
+    <h3>Real sizes</h3>
+    <div class="sizes"><div>${svg(o.icon(), 64)}64</div><div>${svg(o.icon(), 32)}32</div><div>${svg(o.icon(), 16)}16</div></div>
+    <h3>Browser tab</h3>
+    <div class="tabbar"><span class="tab">${svg(o.icon())} bigSity</span><span class="tab off"><i></i> Inbox</span></div>
+    <h3>Phone home screen</h3>
+    <div class="phone"><div><i></i>Photos</div><div>${svg(o.icon())}bigSity</div><div><i></i>Maps</div><div><i></i>Notes</div></div>
+    <h3>In the app header</h3>
+    <div class="apphead"><span class="b">${svg(o.icon())}bigSity</span><span class="g"></span></div>
+  </div>`).join("");
+</script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+// TEST ONLY: a tiny in-browser stand-in for Supabase, used by tools/make_test_app.py.
+// Mimics the bits of supabase-js bigSity uses, and enforces the same "who can see/change what"
+// rules as supabase/schema.sql, so the app's sync code can be exercised without a real project.
+(function () {
+  const DB_KEY = "mockdb", SESSION_KEY = "mock-session";
+  const load = () => JSON.parse(localStorage.getItem(DB_KEY) || "null") ||
+    { users: [], households: [], members: [], restaurants: [], ratings: [], dishes: [] };
+  const save = (db) => localStorage.setItem(DB_KEY, JSON.stringify(db));
+  const uuid = () => crypto.randomUUID();
+  const nowIso = () => new Date().toISOString();
+  const session = () => JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+  const uid = () => session()?.user.id || null;
+  const myHH = (db) => db.members.find((m) => m.user_id === uid())?.household_id || null;
+  const err = (message) => ({ data: null, error: { message } });
+
+  function visible(db, table) {
+    const hh = myHH(db);
+    const rids = new Set(db.restaurants.filter((r) => r.household_id === hh).map((r) => r.id));
+    return {
+      households: () => db.households.filter((h) => h.id === hh),
+      members: () => db.members.filter((m) => m.household_id === hh),
+      restaurants: () => db.restaurants.filter((r) => r.household_id === hh),
+      ratings: () => db.ratings.filter((r) => rids.has(r.restaurant_id)),
+      dishes: () => db.dishes.filter((d) => rids.has(d.restaurant_id)),
+    }[table]();
+  }
+
+  class Query {
+    constructor(table) { Object.assign(this, { table, op: "select", filters: [], want: null, one: false, maybe: false }); }
+    select(cols = "*") { if (this.op === "select") this.cols = cols; else this.want = cols; return this; }
+    insert(p) { this.op = "insert"; this.payload = p; return this; }
+    update(p) { this.op = "update"; this.payload = p; return this; }
+    upsert(p) { this.op = "upsert"; this.payload = p; return this; }
+    delete() { this.op = "delete"; return this; }
+    eq(c, v) { this.filters.push([c, v]); return this; }
+    order(c, o) { this.orderBy = [c, o?.ascending !== false]; return this; }
+    single() { this.one = true; return this; }
+    maybeSingle() { this.maybe = true; return this; }
+    then(ok, bad) { return new Promise((r) => setTimeout(() => r(this.run()), 15)).then(ok, bad); }
+
+    embed(db, rows) {
+      if (this.table !== "restaurants" || !/ratings|dishes/.test(this.cols || this.want || "")) return rows;
+      return rows.map((r) => ({ ...r, ratings: db.ratings.filter((x) => x.restaurant_id === r.id), dishes: db.dishes.filter((d) => d.restaurant_id === r.id) }));
+    }
+    finish(db, rows) {
+      rows = this.embed(db, rows);
+      if (this.orderBy) { const [c, asc] = this.orderBy; rows = rows.slice().sort((a, b) => (a[c] > b[c] ? 1 : -1) * (asc ? 1 : -1)); }
+      if (this.one) return rows.length === 1 ? { data: rows[0], error: null } : err("Expected one row");
+      if (this.maybe) return { data: rows[0] || null, error: null };
+      return { data: rows, error: null };
+    }
+    run() {
+      const db = load(), me = uid(), hh = myHH(db), t = this.table;
+      if (!me) return err("Not signed in");
+      const match = (row) => this.filters.every(([c, v]) => row[c] === v);
+      const inHH = (rid) => db.restaurants.some((r) => r.id === rid && r.household_id === hh);
+      if (this.op === "select") return this.finish(db, visible(db, t).filter(match));
+      if (this.op === "insert" || this.op === "upsert") {
+        const list = Array.isArray(this.payload) ? this.payload : [this.payload];
+        const out = [];
+        for (const p of list) {
+          let row = { ...p };
+          if (t === "restaurants") {
+            if (row.household_id !== hh) return err("new row violates row-level security policy");
+            row = { id: uuid(), kind: "restaurant", cuisine: "", price: 0, hood: "", address: "", lat: null, lng: null, osm_id: null, website: "", gmaps_url: "", status: "want", notes: "", visited: null, created_by: me, created_at: nowIso(), updated_at: nowIso(), ...row };
+          }
+          if (t === "ratings") {
+            row.user_id ??= me;
+            if (row.user_id !== me || !inHH(row.restaurant_id)) return err("new row violates row-level security policy");
+            if (!(row.value >= 0.5 && row.value <= 5 && row.value * 2 === Math.floor(row.value * 2))) return err("ratings_value_check");
+            const i = db.ratings.findIndex((x) => x.restaurant_id === row.restaurant_id && x.user_id === row.user_id);
+            if (i >= 0) { if (this.op !== "upsert") return err("duplicate key"); db.ratings[i] = { ...db.ratings[i], ...row, updated_at: nowIso() }; out.push(db.ratings[i]); continue; }
+            row.updated_at = nowIso();
+          }
+          if (t === "dishes") {
+            row = { id: uuid(), note: "", added_by: me, created_at: nowIso(), ...row };
+            if (row.added_by !== me || !inHH(row.restaurant_id)) return err("new row violates row-level security policy");
+          }
+          if (t === "members" || t === "households") return err("permission denied");
+          db[t].push(row); out.push(row);
+        }
+        save(db);
+        return this.finish(db, out);
+      }
+      if (this.op === "update") {
+        if (t === "members" && Object.keys(this.payload).some((k) => k !== "display_name")) return err("permission denied");
+        if (t === "households" && Object.keys(this.payload).some((k) => k !== "share_enabled")) return err("permission denied");
+        if (t === "dishes") return err("permission denied");
+        const rows = visible(db, t).filter(match).filter((r) => (t === "members" ? r.user_id === me : t === "ratings" ? r.user_id === me : true));
+        rows.forEach((r) => Object.assign(r, this.payload, t === "restaurants" ? { updated_at: nowIso() } : {}));
+        save(db);
+        return { data: null, error: null };
+      }
+      if (this.op === "delete") {
+        const rows = new Set(visible(db, t).filter(match).filter((r) => (t === "ratings" ? r.user_id === me : t === "dishes" ? r.added_by === me : true)));
+        db[t] = db[t].filter((r) => !rows.has(r));
+        if (t === "restaurants") { const ids = new Set([...rows].map((r) => r.id)); db.ratings = db.ratings.filter((x) => !ids.has(x.restaurant_id)); db.dishes = db.dishes.filter((x) => !ids.has(x.restaurant_id)); }
+        save(db);
+        return { data: null, error: null };
+      }
+    }
+  }
+
+  const rpcs = {
+    create_household(db, { p_name }) {
+      if (db.members.some((m) => m.user_id === uid())) return err("You already have a list.");
+      const h = { id: uuid(), invite_code: Math.random().toString(36).slice(2, 8).toUpperCase(), share_token: uuid(), share_enabled: false, created_at: nowIso() };
+      db.households.push(h); db.members.push({ household_id: h.id, user_id: uid(), display_name: p_name, joined_at: nowIso() });
+      return { data: h.id, error: null };
+    },
+    join_household(db, { p_code, p_name }) {
+      if (db.members.some((m) => m.user_id === uid())) return err("You already have a list.");
+      const h = db.households.find((x) => x.invite_code === String(p_code).trim().toUpperCase());
+      if (!h) return err("That invite code didn't match a list.");
+      if (db.members.filter((m) => m.household_id === h.id).length >= 2) return err("That list already has two people.");
+      db.members.push({ household_id: h.id, user_id: uid(), display_name: p_name, joined_at: nowIso() });
+      return { data: h.id, error: null };
+    },
+    reset_share_link(db) { const h = db.households.find((x) => x.id === myHH(db)); h.share_token = uuid(); return { data: h.share_token, error: null }; },
+    get_shared_list(db, { p_token }) {
+      const h = db.households.find((x) => x.share_token === p_token && x.share_enabled);
+      if (!h) return { data: null, error: null };
+      const people = db.members.filter((m) => m.household_id === h.id).sort((a, b) => (a.joined_at > b.joined_at ? 1 : -1)).map((m) => ({ id: m.user_id, name: m.display_name }));
+      const restaurants = db.restaurants.filter((r) => r.household_id === h.id).map((r) => ({
+        id: r.id, name: r.name, kind: r.kind, cuisine: r.cuisine, price: r.price, hood: r.hood, address: r.address, lat: r.lat, lng: r.lng,
+        website: r.website, status: r.status, visited: r.visited, created_at: r.created_at,
+        ratings: Object.fromEntries(db.ratings.filter((x) => x.restaurant_id === r.id).map((x) => [x.user_id, x.value])),
+        dishes: db.dishes.filter((d) => d.restaurant_id === r.id).map((d) => ({ name: d.name, note: d.note, by: d.added_by })),
+      }));
+      return { data: { people, restaurants }, error: null };
+    },
+  };
+
+  window.supabase = {
+    createClient() {
+      return {
+        auth: {
+          async getSession() { return { data: { session: session() }, error: null }; },
+          async signUp({ email, password }) {
+            const db = load();
+            if (db.users.some((u) => u.email === email)) return { data: {}, error: { message: "User already registered" } };
+            if (password.length < 6) return { data: {}, error: { message: "Password should be at least 6 characters." } };
+            const user = { id: uuid(), email, password }; db.users.push(user); save(db);
+            const s = { user: { id: user.id, email } }; localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+            return { data: { session: s, user: s.user }, error: null };
+          },
+          async signInWithPassword({ email, password }) {
+            const u = load().users.find((x) => x.email === email && x.password === password);
+            if (!u) return { data: {}, error: { message: "Invalid login credentials" } };
+            const s = { user: { id: u.id, email } }; localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+            return { data: { session: s, user: s.user }, error: null };
+          },
+          async signOut() { localStorage.removeItem(SESSION_KEY); return { error: null }; },
+        },
+        from: (t) => new Query(t),
+        async rpc(name, args = {}) {
+          const db = load();
+          if (name !== "get_shared_list" && !uid()) return err("Please sign in first.");
+          const res = rpcs[name](db, args); save(db); return res;
+        },
+        channel() { const ch = { on: () => ch, subscribe: () => ch }; return ch; },
+      };
+    },
+  };
+})();
