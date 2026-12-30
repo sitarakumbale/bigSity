@@ -116,6 +116,16 @@
       db.members.push({ household_id: h.id, user_id: uid(), display_name: p_name, joined_at: nowIso() });
       return { data: h.id, error: null };
     },
+    join_bigsity(db, { p_name }) {
+      const mine = db.members.find((m) => m.user_id === uid());
+      if (mine) { if (p_name && p_name.trim()) mine.display_name = p_name.trim(); return { data: mine.household_id, error: null }; }
+      const count = (h) => db.members.filter((m) => m.household_id === h.id).length;
+      let h = db.households.slice().sort((a, b) => count(b) - count(a) || (a.created_at > b.created_at ? 1 : -1))[0];
+      if (!h) { h = { id: uuid(), invite_code: "", share_token: uuid(), share_enabled: false, created_at: nowIso() }; db.households.push(h); }
+      else if (count(h) >= 2) return err("This bigSity already has two people.");
+      db.members.push({ household_id: h.id, user_id: uid(), display_name: p_name, joined_at: nowIso() });
+      return { data: h.id, error: null };
+    },
     reset_share_link(db) { const h = db.households.find((x) => x.id === myHH(db)); h.share_token = uuid(); return { data: h.share_token, error: null }; },
     get_shared_list(db, { p_token }) {
       const h = db.households.find((x) => x.share_token === p_token && x.share_enabled);
@@ -151,6 +161,12 @@
             return { data: { session: s, user: s.user }, error: null };
           },
           async signOut() { localStorage.removeItem(SESSION_KEY); return { error: null }; },
+          async updateUser({ password }) {
+            if (!session()) return { data: {}, error: { message: "Not signed in" } };
+            if (!password || password.length < 6) return { data: {}, error: { message: "Password should be at least 6 characters." } };
+            const db = load(); db.users.find((x) => x.id === uid()).password = password; save(db);
+            return { data: { user: session().user }, error: null };
+          },
         },
         from: (t) => new Query(t),
         async rpc(name, args = {}) {

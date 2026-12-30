@@ -53,6 +53,7 @@ function friendly(err) {
   if (/Invalid login credentials/i.test(m)) return "That email and password don't match.";
   if (/User already registered/i.test(m)) return "There's already an account with that email. Try signing in.";
   if (/Password should be/i.test(m)) return "Passwords need at least 6 characters.";
+  if (/join_bigsity|Could not find the function/i.test(m)) return "The database needs one more update: run supabase/one-list.sql in the Supabase SQL Editor, then tap Try again.";
   if (/permission denied for (table|function)/i.test(m)) return "You're signed in, but the database isn't fully set up yet. Run supabase/grants.sql in the Supabase SQL Editor (see SETUP.md), then tap Try again.";
   return m.replace(/^.*?ERROR:\s*/, "");
 }
@@ -204,16 +205,16 @@ export const store = {
     return enterAfterAuth(data.session);
   },
   async signOut() { await sb.auth.signOut(); location.reload(); },
+  async changePassword(password) {
+    const { error } = await sb.auth.updateUser({ password });
+    if (error) throw new Error(friendly(error));
+  },
   get email() { return myEmail; },
 
   // ----- the shared list -----
-  async createHousehold(name) {
-    const { error } = await sb.rpc("create_household", { p_name: name });
-    if (error) throw new Error(friendly(error));
-    await loadHousehold(); await loadAll(); startLive();
-  },
-  async joinHousehold(code, name) {
-    const { error } = await sb.rpc("join_household", { p_code: code, p_name: name });
+  // There's one shared list: signing in for the first time joins it (two people max).
+  async joinTheList(name) {
+    const { error } = await sb.rpc("join_bigsity", { p_name: name });
     if (error) throw new Error(friendly(error));
     await loadHousehold(); await loadAll(); startLive();
   },

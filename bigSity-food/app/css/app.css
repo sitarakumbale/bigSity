@@ -256,3 +256,5 @@ body.readonly .notes-card, body.readonly .visited-card, body.readonly .hint, bod
 @keyframes nudge { 50% { transform: translateX(6px); } }
 
 button.brand { padding: 0; text-align: left; line-height: 1.2; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }

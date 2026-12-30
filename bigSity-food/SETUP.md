@@ -21,7 +21,8 @@ Since this is a personal app, consider signing up with a personal email rather t
    - Wait a minute or two while it sets up.
 3. Create the tables: open **SQL Editor** (left sidebar), then **New query**. Paste in the whole file
    `bigSity/bigSity-food/supabase/schema.sql`, then click **Run**. You should see "Success. No rows returned."
-   Only run this file once. If the app later says the database "isn't fully set up" or "permission denied", run just `supabase/grants.sql` the same way (it's safe to repeat).
+   Then run `bigSity/bigSity-food/supabase/one-list.sql` the same way (it makes bigSity one shared list for the two of you).
+   Only run `schema.sql` once. If the app later says the database "isn't fully set up" or "permission denied", run just `supabase/grants.sql` the same way (it's safe to repeat).
 4. Turn off email confirmation, so sign-in doesn't depend on emails:
    **Authentication**, then **Sign In / Providers**, then **Email**. Switch **Confirm email** off and save.
 5. Get the two connection values: **Project Settings**, then **API** (on newer projects, **API Keys**). Copy:
@@ -73,8 +74,8 @@ After that, every change I push goes live automatically in about a minute.
    - **iPhone:** in Safari, tap **Share**, then **Add to Home Screen**.
    - **Android:** in Chrome, tap the **⋮** menu, then **Install app** (or **Add to Home screen**).
 2. Open bigSity from the home screen and tap **New here? Create an account**.
-3. **You:** choose **Start a new list**. You'll get a 6-character code.
-4. **Your partner:** creates their own account, chooses **Join a list**, and types in the code.
+3. Enter your first name and tap **Join the list**. That's it: there's one shared list, and you're in it.
+4. **Your partner:** opens the same link and creates their own account. They're added to your list automatically (two people max).
 5. If you added places on your computer before this, the app offers to bring them into the shared list the first time you sign in there.
 
 ## Sharing with friends

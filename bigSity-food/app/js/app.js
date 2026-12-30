@@ -407,10 +407,11 @@ function openSyncedSettings() {
   const p = store.get().people;
   const draw = () => {
     const h = store.household();
+    const appLink = `${location.origin}${location.pathname}`;
     const partner = p.pt.joined
       ? `<p class="meta">Sharing this list with <b>${esc(p.pt.name)}</b>.</p>`
-      : `<p class="meta">Send your partner this code. They sign up in bigSity, choose <b>Join a list</b>, and enter it:</p>
-         <div class="codebox"><span class="code">${esc(h.inviteCode)}</span><button class="btn small" type="button" data-a="copycode">Copy</button></div>`;
+      : `<p class="meta">Your partner hasn't joined yet. Send them the app link. When they create an account, they're added to your list automatically.</p>
+         <div class="codebox"><span class="link-text">${esc(appLink)}</span><button class="btn small" type="button" data-a="copyapp">Copy</button></div>`;
     const share = h.shareEnabled
       ? `<p class="meta">Anyone with this link can see your places, ratings and dishes (not your notes). They can't change anything.</p>
          <div class="codebox"><span class="link-text">${esc(shareUrl(h.shareToken))}</span><button class="btn small" type="button" data-a="copylink">Copy</button></div>
@@ -427,7 +428,7 @@ function openSyncedSettings() {
       <div class="sect"><h3>Export</h3>
         <button class="btn block" data-a="csv">${I.download} Export as spreadsheet (CSV)</button>
         <button class="btn block" data-a="json">${I.download} Download a backup</button></div>
-      <div class="sect"><h3>Account</h3><p class="meta">Signed in as ${esc(store.email)}</p><button class="btn block" data-a="signout">Sign out</button></div>`;
+      <div class="sect"><h3>Account</h3><p class="meta">Signed in as ${esc(store.email)}</p><button class="btn block" data-a="password">Change password</button><button class="btn block" data-a="signout">Sign out</button></div>`;
   };
   openSheet({
     title: "Settings",
@@ -446,7 +447,7 @@ function openSyncedSettings() {
         const a = e.target.closest("[data-a]")?.dataset.a;
         const h = store.household();
         try {
-          if (a === "copycode") copy(h.inviteCode);
+          if (a === "copyapp") copy(`${location.origin}${location.pathname}`);
           if (a === "copylink") copy(shareUrl(h.shareToken));
           if (a === "shareon") { await store.setSharing(true); redraw(); toast("Friends' link is on"); }
           if (a === "shareoff") { await store.setSharing(false); redraw(); toast("Friends' link is off"); }
@@ -456,6 +457,7 @@ function openSyncedSettings() {
         if (a === "csv") exportCSV();
         if (a === "json") download(`bigsity-backup-${today()}.json`, JSON.stringify(store.get(), null, 2), "application/json");
         if (a === "signout") store.signOut();
+        if (a === "password") { close(); openChangePassword(); }
       });
       body.addEventListener("change", async (e) => {
         if (!e.target.matches("[data-a=restore]")) return;
@@ -463,6 +465,33 @@ function openSyncedSettings() {
         if (!f) return;
         try { await store.replaceAll(JSON.parse(await f.text())); close(); afterImport(); toast("Places added"); }
         catch (err) { toast(err.message || "Couldn't read that backup"); }
+      });
+    },
+  });
+}
+
+function openChangePassword() {
+  openSheet({
+    title: "Change password",
+    body: `<form class="form" id="pwform">
+        <input type="email" name="username" autocomplete="username" value="${esc(store.email)}" readonly class="sr-only" tabindex="-1" aria-hidden="true">
+        <label class="field"><span>New password</span><input name="pw" type="password" minlength="6" required autocomplete="new-password" placeholder="At least 6 characters"></label>
+        <label class="field"><span>Type it again</span><input name="pw2" type="password" minlength="6" required autocomplete="new-password"></label>
+        <p class="gate-error" hidden></p>
+        <button class="btn primary block">Save new password</button>
+        <p class="meta">Your iPhone should offer to save it. Say yes, so you can find it later in Settings → Passwords.</p>
+      </form>`,
+    onMount(root, close) {
+      const form = root.querySelector("#pwform"), err = root.querySelector(".gate-error");
+      const show = (m) => { err.textContent = m; err.hidden = !m; };
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(form), pw = String(fd.get("pw")), pw2 = String(fd.get("pw2"));
+        if (pw.length < 6) return show("Passwords need at least 6 characters.");
+        if (pw !== pw2) return show("Those two don't match.");
+        const btn = form.querySelector("button"); btn.disabled = true; btn.textContent = "Saving…";
+        try { await store.changePassword(pw); close(); toast("Password changed"); }
+        catch (x) { show(x.message); btn.disabled = false; btn.textContent = "Save new password"; }
       });
     },
   });
