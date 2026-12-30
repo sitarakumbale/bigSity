@@ -76,6 +76,46 @@ create table if not exists public.ingest_keys (
 alter table public.ingest_keys enable row level security; -- no policies: nobody can read it directly
 revoke all on public.ingest_keys from anon, authenticated;
 
+-- ---------- calendar adds + taste signals ----------
+create table if not exists public.event_calendar_adds (
+  event_id uuid not null references public.events(id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  app text not null default '' check (char_length(app) <= 20),
+  created_at timestamptz not null default now(),
+  primary key (event_id, user_id, created_at)
+);
+alter table public.event_calendar_adds enable row level security;
+drop policy if exists "see calendar adds" on public.event_calendar_adds;
+drop policy if exists "log your calendar adds" on public.event_calendar_adds;
+create policy "see calendar adds" on public.event_calendar_adds for select using (event_in_my_household(event_id));
+create policy "log your calendar adds" on public.event_calendar_adds for insert
+  with check (user_id = auth.uid() and event_in_my_household(event_id));
+grant select, insert on public.event_calendar_adds to authenticated;
+
+-- What they've liked lately (last ~6 months), for the weekly search. Same upload key as ingest_events.
+create or replace function public.taste_signals(p_key text) returns json
+language plpgsql stable security definer set search_path = public, extensions as $$
+declare out json;
+begin
+  if not exists (select 1 from ingest_keys where key_hash = encode(digest(p_key, 'sha256'), 'hex')) then
+    raise exception 'Not allowed.';
+  end if;
+  select coalesce(json_agg(x order by x.starts_at desc), '[]'::json) into out from (
+    select e.title, e.section, e.category, e.venue, e.neighborhood, e.price_text, e.price_max, e.starts_at,
+           (select count(*) from event_interest i where i.event_id = e.id) as interested,
+           (select count(*) from event_calendar_adds c where c.event_id = e.id) as calendar_adds
+    from events e
+    where e.starts_at > now() - interval '180 days'
+      and (exists (select 1 from event_interest i where i.event_id = e.id)
+           or exists (select 1 from event_calendar_adds c where c.event_id = e.id))
+    limit 300
+  ) x;
+  return out;
+end $$;
+revoke all on function public.taste_signals(text) from public;
+grant execute on function public.taste_signals(text) to anon, authenticated;
+
+
 -- ---------- the weekly task uploads through this ----------
 create or replace function public.ingest_events(p_key text, p_week date, p_events jsonb) returns integer
 language plpgsql security definer set search_path = public, extensions as $$
@@ -118,7 +158,8 @@ begin
    where ev.household_id = hid and ev.week_start = p_week
      and not exists (select 1 from jsonb_to_recordset(p_events) as k(url text, starts_at timestamptz)
                       where k.url = ev.url and k.starts_at = ev.starts_at)
-     and not exists (select 1 from event_interest i where i.event_id = ev.id);
+     and not exists (select 1 from event_interest i where i.event_id = ev.id)
+     and not exists (select 1 from event_calendar_adds c where c.event_id = ev.id);
   return n;
 end $$;
 

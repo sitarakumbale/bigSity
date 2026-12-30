@@ -390,6 +390,12 @@ export const store = {
       fail((await q).error);
     });
   },
+  // Remember which events got added to a calendar (the weekly search learns from this). Never blocks the user.
+  logCalendarAdd(eventId, app) {
+    if (mode !== "remote") return;
+    sb.from("event_calendar_adds").insert({ event_id: eventId, user_id: myId, app: String(app || "").slice(0, 20) })
+      .then(({ error }) => { if (error) console.warn("calendar add not logged:", error.message); });
+  },
   async setCalendarEmail(email) {
     if (mode !== "remote") readOnly();
     const v = String(email || "").trim().slice(0, 200);

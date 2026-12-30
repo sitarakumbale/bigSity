@@ -165,10 +165,10 @@ function openCalendar(ev) {
     title: "Add to calendar",
     body: `<p class="ev-title-sm">${esc(ev.title)}</p><p class="meta">${esc(dayLabel(ev.startsAt))} · ${esc(timeLabel(ev.startsAt))}</p>
       <p class="meta mt">${note}</p>
-      <a class="btn primary block" href="${esc(links.google)}" target="_blank" rel="noopener">Google Calendar</a>
-      <a class="btn block" href="${esc(links.outlook)}" target="_blank" rel="noopener">Outlook (personal)</a>
-      <a class="btn block" href="${esc(links.outlookWork)}" target="_blank" rel="noopener">Outlook (work or school)</a>`,
-    onMount(root, close) { root.querySelectorAll("a.btn").forEach((a) => a.addEventListener("click", () => setTimeout(close, 300))); },
+      <a class="btn primary block" data-app="google" href="${esc(links.google)}" target="_blank" rel="noopener">Google Calendar</a>
+      <a class="btn block" data-app="outlook" href="${esc(links.outlook)}" target="_blank" rel="noopener">Outlook (personal)</a>
+      <a class="btn block" data-app="outlook-work" href="${esc(links.outlookWork)}" target="_blank" rel="noopener">Outlook (work or school)</a>`,
+    onMount(root, close) { root.querySelectorAll("a.btn").forEach((a) => a.addEventListener("click", () => { store.logCalendarAdd(ev.id, a.dataset.app); setTimeout(close, 300); })); },
   });
 }
 

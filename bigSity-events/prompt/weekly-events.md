@@ -40,6 +40,19 @@ Use **Boston time (America/New_York)** for everything.
 - **Target week:** the **next Saturday after today** (Boston date) through the Friday after it. On a Tuesday that's Saturday = today + 4 days, Friday = today + 10 days; if the task runs late or early, still use the next Saturday.
 - **Book-ahead horizon:** from the target Saturday to **6 months** later.
 
+## 1b. Learn what they've liked (do this before searching)
+
+Sitara and Henri star events (☆ Interested) and add some to their calendars. Use that to get better each week.
+
+1. Run (from the project folder): `python bigSity/bigSity-events/tools/taste.py`. It prints a summary of what they've liked in the last 6 months (calendar adds count double) and saves the full list to `bigSity-private/taste-signals.json`. If it says there's no data yet, skip to step 3.
+2. Update `C:\Users\sitara.kumbale_evide\Downloads\Side Quests\bigSity-private\taste-notes.md` (create it if missing). Keep it **short (at most ~25 lines)** and rewrite it each week rather than appending. Include:
+   - the date you updated it and how many liked events it's based on;
+   - patterns with evidence, e.g. "Folk/singer-songwriter at Passim: 4 likes, 2 calendar adds", "Comedy Studio: often starred", "Haven't liked any big-room rock yet";
+   - favorite venues, kinds of events and neighborhoods; typical price of liked events;
+   - anything that looks like a clear "not for us" (only if the evidence is strong).
+   This file is private and stays on this computer. Never copy it anywhere else.
+3. **Use it when choosing:** within each group's target (section 3), prefer events like the ones they've liked (same venues, kinds, artists, price range). Keep about **a third of picks as new things** (venues or kinds they haven't liked yet) so the list keeps discovering. Taste never overrides the rules on area, budget, timing or links.
+
 ## 2. Who they are (relevance)
 
 Both share these interests.
@@ -141,4 +154,4 @@ Write **one JSON file**: a list of event objects. Use exactly these fields:
 1. Make sure the results file is valid JSON (no comments), then run the upload command from section 0. The script checks the file, drops anything invalid (and says why), and uploads the rest. Each upload **replaces** that week's list (events either of them starred are kept), so upload the complete list for the week, not just additions.
 2. If it reports a problem, fix the JSON and run it once more.
 3. If you ran out of budget, upload what you have anyway. Some events are better than none.
-4. Finish with a short summary: the target week; how many Learn / Go out / Book-ahead events were uploaded; your search and fetch counts; anything you dropped and why; sources that were unreachable or quiet.
+4. Finish with a short summary, including one line on what you learned from their likes this week (or "no likes yet"): the target week; how many Learn / Go out / Book-ahead events were uploaded; your search and fetch counts; anything you dropped and why; sources that were unreachable or quiet.

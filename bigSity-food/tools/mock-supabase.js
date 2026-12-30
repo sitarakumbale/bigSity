@@ -6,7 +6,7 @@
   const load = () => JSON.parse(localStorage.getItem(DB_KEY) || "null") ||
     { users: [], households: [], members: [], restaurants: [], ratings: [], dishes: [], events: [], event_interest: [] };
   const _load = load;
-  const loadFull = () => { const db = _load(); for (const k of ["users", "households", "members", "restaurants", "ratings", "dishes", "events", "event_interest"]) db[k] ||= []; return db; };
+  const loadFull = () => { const db = _load(); for (const k of ["users", "households", "members", "restaurants", "ratings", "dishes", "events", "event_interest", "event_calendar_adds"]) db[k] ||= []; return db; };
   const save = (db) => localStorage.setItem(DB_KEY, JSON.stringify(db));
   const uuid = () => crypto.randomUUID();
   const nowIso = () => new Date().toISOString();
@@ -23,6 +23,7 @@
     return {
       events: () => db.events.filter((e) => e.household_id === hh),
       event_interest: () => db.event_interest.filter((x) => eids.has(x.event_id)),
+      event_calendar_adds: () => (db.event_calendar_adds || []).filter((x) => eids.has(x.event_id)),
       households: () => db.households.filter((h) => h.id === hh),
       members: () => db.members.filter((m) => m.household_id === hh),
       restaurants: () => db.restaurants.filter((r) => r.household_id === hh),
@@ -83,6 +84,7 @@
             row = { id: uuid(), note: "", added_by: me, created_at: nowIso(), ...row };
             if (row.added_by !== me || !inHH(row.restaurant_id)) return err("new row violates row-level security policy");
           }
+          if (t === "event_calendar_adds") { row.user_id ??= me; row.created_at = nowIso(); }
           if (t === "event_interest") {
             row.user_id ??= me;
             if (row.user_id !== me || !db.events.some((e) => e.id === row.event_id && e.household_id === hh)) return err("new row violates row-level security policy");
