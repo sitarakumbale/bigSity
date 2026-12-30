@@ -286,3 +286,4 @@ button.brand { padding: 0; text-align: left; line-height: 1.2; }
 .install-bar .btn.small { padding: 6px 12px; margin-left: 6px; }
 .install-bar .iconbtn { width: 30px; height: 30px; flex: none; }
 .ios-share svg { width: 15px; height: 15px; vertical-align: -2px; color: #2F7DE1; }
+.flag.soon { background: #2a7a6f; color: #fff; }

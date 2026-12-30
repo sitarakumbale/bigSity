@@ -65,7 +65,7 @@ Lectures on Tap and other talks-in-bars, comedy, concerts and music performances
 
   | Group | Target per week | `category` to use |
   |---|---|---|
-  | Learn | up to 5 | a topic label, e.g. `GLOBAL HEALTH`, `DEVELOPMENT ECONOMICS`, `AI + POLICY` |
+  | Learn | up to 5 (plus up to 3 "Coming up" talks on thin weeks, see section C) | a topic label, e.g. `GLOBAL HEALTH`, `DEVELOPMENT ECONOMICS`, `AI + POLICY` |
   | Music | 6–8 (**never more than 8**; if you have more, keep the most varied) | `MUSIC` |
   | Comedy | 3 | `COMEDY` |
   | Film & Books (together) | 4 | `FILM` or `BOOKS` |
@@ -99,6 +99,7 @@ Use **WebSearch** and **WebFetch**. If a browser tool happens to be available yo
 - Then: Harvard Kennedy School, Harvard Global Health Institute, Radcliffe Institute, Berkman Klein Center, Belfer Center (check it's open to the public), Tufts, MIT Center for International Studies.
 - **Public talks also count as Learn** when the topic fits: WBUR CitySpace, MIT Museum, Harvard Museum of Natural History lectures, Cambridge Forum, Harvard Book Store and Porter Square Books non-fiction talks (public health, economics, policy, AI, climate, gender), Boston Public Library (Copley) lectures, Radcliffe public events. Check these especially in exam, holiday and summer weeks.
 - If university calendars are quiet (exam or holiday weeks), say so in the summary rather than padding with off-topic talks.
+- **Coming up:** if you have **fewer than 3 Learn events in the target week**, add up to **3 Learn talks from the 14 days after the target Friday** (for example, the first seminars after a break). Use the same rules (topic fit, in person, direct link). Don't set `book_by` on these. The app labels them "Coming up". About 3 extra searches.
 
 **D. Book ahead: the big shows** (at most 6 searches): major, well-known artists coming to Boston's **big venues** in the next 6 months: **MGM Music Hall at Fenway, Roadrunner, TD Garden**, and also Leader Bank Pavilion, Fenway Park concerts, Agganis Arena, House of Blues and the Boch Center Wang Theatre. Think big touring names and arena comedians, the kind of show people plan around, not club gigs. Search e.g. "MGM Music Hall Fenway concerts <month year>", "Roadrunner Boston concerts on sale", "TD Garden concerts <year>", "Boston concert announcements on sale this week". Choose the **2 biggest**, ideally going on sale soon (set `book_by` to the on-sale date) or likely to sell out. Don't repeat last week's picks unless something changed.
 
@@ -131,6 +132,7 @@ Write **one JSON file**: a list of event objects. Use exactly these fields:
 ```
 
 - Target-week events: dates within Saturday–Friday. `book_by` only if it likely sells out.
+- Coming-up Learn talks: dates in the 14 days after the target Friday, no `book_by`.
 - Book-ahead events: dates later in the 6-month horizon, with `book_by` set (the on-sale date or a sensible "book by" date).
 - The file must be valid JSON (no comments), saved as UTF-8.
 

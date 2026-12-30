@@ -39,12 +39,24 @@ export function groupOf(ev) {
 const GROUPS = [["all", "All"], ["learn", "🎓 Learn"], ["music", "🎵 Music"], ["comedy", "🎤 Comedy"], ["filmbooks", "🎬 Film & Books"], ["more", "✨ More"], ["interested", "★"]];
 const BOOK_AHEAD_MAX = 2;
 
+// End of the latest searched week (its Friday), in YYYY-MM-DD. Learn talks after this are "Coming up".
+function weekEnd() {
+  const starts = (store.get().events || []).map((e) => e.weekStart).filter(Boolean).sort();
+  if (!starts.length) return null;
+  const d = new Date(starts[starts.length - 1] + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + 6);
+  return d.toISOString().slice(0, 10);
+}
+const isComingUp = (ev, end) => ev.section === "learn" && !ev.bookBy && end && dayKey(ev.startsAt) > end;
+
 function upcoming() {
   const evs = store.get().events || [];
   const today = dayKey(new Date().toISOString());
   const ahead = evs.filter((e) => e.bookBy && e.bookBy >= today);
   // "This week": things in the next ~2 weeks (book-ahead picks further out only appear in Book ahead).
-  const soonLimit = Date.now() + 15 * 86400000;
+  // Show the searched week plus the two weeks after it (for "Coming up" talks).
+  const end = weekEnd();
+  const soonLimit = Math.max(Date.now() + 15 * 86400000, end ? new Date(end + "T23:59:00Z").getTime() + 15 * 86400000 : 0);
   let week = evs.filter((e) => new Date(e.startsAt).getTime() <= soonLimit);
   if (E.filter === "interested") week = evs.filter((e) => e.interested.me || e.interested.pt);
   else if (E.filter !== "all") week = week.filter((e) => groupOf(e) === E.filter);
@@ -64,7 +76,7 @@ function card(ev, { compact = false } = {}) {
     <h3 class="ev-title">${esc(ev.title)}</h3>
     ${where ? `<p class="ev-meta">${where}</p>` : ""}
     ${ev.speaker ? `<p class="ev-meta">${esc(ev.speaker)}</p>` : ""}
-    ${(ev.bookBy || ev.splurge) ? `<p class="ev-flags">${ev.bookBy ? `<span class="flag book">Book by ${esc(dateOnly(ev.bookBy))}</span>` : ""}${ev.splurge ? `<span class="flag splurge">Worth the splurge?</span>` : ""}</p>` : ""}
+    ${(ev.bookBy || ev.splurge || isComingUp(ev, weekEnd())) ? `<p class="ev-flags">${isComingUp(ev, weekEnd()) ? `<span class="flag soon">Coming up</span>` : ""}${ev.bookBy ? `<span class="flag book">Book by ${esc(dateOnly(ev.bookBy))}</span>` : ""}${ev.splurge ? `<span class="flag splurge">Worth the splurge?</span>` : ""}</p>` : ""}
     ${ev.splurge && ev.splurgeReason ? `<p class="ev-meta">${esc(ev.splurgeReason)}</p>` : ""}
     ${!compact && ev.description ? `<p class="ev-desc">${esc(ev.description)}</p>` : ""}
     <div class="ev-actions">
