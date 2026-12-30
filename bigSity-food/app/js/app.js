@@ -286,9 +286,10 @@ function openAdd() {
           ctrl = new AbortController();
           res.innerHTML = `<p class="meta pad">Searching…</p>`;
           try {
-            hits = await searchPlaces(q, c.lat, c.lng, { signal: ctrl.signal });
+            hits = await searchPlaces(q, c.lat, c.lng, { signal: ctrl.signal, includeFar: true });
             const known = new Set(store.get().restaurants.map((r) => r.osmId));
-            res.innerHTML = hits.length ? hits.map((h, i) => `<button class="result" data-i="${i}">
+            const firstFar = hits.findIndex((h) => h.far);
+            res.innerHTML = hits.length ? hits.map((h, i) => `${i === firstFar ? `<p class="results-head">Elsewhere</p>` : ""}<button class="result" data-i="${i}">
                 <span class="grow"><b>${esc(h.name)}</b><span class="meta">${esc([h.address, h.hood, h.city !== h.hood ? h.city : ""].filter(Boolean).join(", "))}</span></span>
                 ${known.has(h.osmId) ? '<span class="pill">On your list</span>' : ""}</button>`).join("")
               : `<p class="meta pad">No matches. Try another spelling, or drop a pin below.</p>`;

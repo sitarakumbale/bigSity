@@ -75,7 +75,7 @@ function fromPhoton(f) {
 }
 
 // Search-as-you-type for food places, biased toward a point (usually the map center).
-export async function searchPlaces(q, lat, lng, { foodOnly = true, limit = 8, signal, bbox } = {}) {
+export async function searchPlaces(q, lat, lng, { foodOnly = true, limit = 8, signal, bbox, includeFar = false } = {}) {
   const params = new URLSearchParams({ q, limit: String(limit * 2), lang: "en" });
   if (lat != null) { params.set("lat", lat); params.set("lon", lng); params.set("location_bias_scale", "0.1"); }
   if (foodOnly) {
@@ -90,5 +90,10 @@ export async function searchPlaces(q, lat, lng, { foodOnly = true, limit = 8, si
   // Only show places within ~60 km of the map center when there are any;
   // otherwise fall back to everything (handy when you're traveling).
   const near = hits.filter((p) => Math.hypot(p.lat - lat, (p.lng - lng) * Math.cos((lat * Math.PI) / 180)) < 0.55);
+  if (includeFar) {
+    // Nearby first, then a few from elsewhere (marked far: true) so places in other cities can be added too.
+    const far = hits.filter((h) => !near.includes(h));
+    return [...near.slice(0, limit), ...far.slice(0, 4).map((h) => ({ ...h, far: true }))];
+  }
   return (near.length ? near : hits).slice(0, limit);
 }

@@ -128,7 +128,14 @@ export function focus(r, zoom = 16) {
 }
 
 export function fit(list) {
-  const pts = list.filter((r) => r.lat != null).map((r) => [r.lat, r.lng]);
+  let pts = list.filter((r) => r.lat != null).map((r) => [r.lat, r.lng]);
+  // Open on where most places are (e.g. Boston), not zoomed out to include a few in other cities.
+  if (pts.length > 2) {
+    const mid = (xs) => xs.slice().sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+    const c = [mid(pts.map((p) => p[0])), mid(pts.map((p) => p[1]))];
+    const near = pts.filter((p) => Math.hypot(p[0] - c[0], (p[1] - c[1]) * Math.cos((c[0] * Math.PI) / 180)) < 0.45); // ~50 km
+    if (near.length) pts = near;
+  }
   if (pts.length > 1) map.fitBounds(L.latLngBounds(pts).pad(0.15), { maxZoom: 15 });
   else if (pts.length === 1) map.setView(pts[0], 15);
 }

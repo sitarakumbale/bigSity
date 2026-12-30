@@ -142,6 +142,8 @@ function score(a, b) {
   return Math.min(hitsA, hitsB) / Math.max(dA.length, dB.length);
 }
 function similar(a, b) { return score(a, b) >= 0.6; }
+// Truly the same name (every word, ignoring only "the", "restaurant", neighborhood tags and so on).
+const sameName = (a, b) => nameVariants(a).some((v) => tokens(v).join(" ") === tokens(b).join(" "));
 
 function bestLocal(item, places) {
   let best = null, bestScore = 0;
@@ -163,6 +165,17 @@ async function searchFallback(item) {
   return null;
 }
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const inArea = (p) => p.lat >= AREA.s && p.lat <= AREA.n && p.lng >= AREA.w && p.lng <= AREA.e;
+
+// Out-of-town saves (a Chicago trip, say): search worldwide and keep a match that's NOT in Boston.
+async function searchAnywhere(item) {
+  for (const v of nameVariants(item.name)) {
+    const hits = await searchPlaces(v, null, null, { limit: 8, signal: AbortSignal.timeout(6000) });
+    const best = hits.find((h) => similar(h.name, v) && !inArea(h));
+    if (best) return best;
+  }
+  return null;
+}
 
 // Google's place links carry an id whose first hex digits roughly encode where the place is.
 // Places whose prefix differs from most of the list are probably elsewhere (e.g. a Chicago trip).
@@ -254,7 +267,11 @@ export function openImport({ onDone }) {
         const elsewhere = (it) => home && regionOf(it.url) && regionOf(it.url) !== home;
         const found = new Map(), left = [];
         todo.forEach((it) => {
-          const m = it.name && area.length ? bestLocal(it, area) : null;
+          let m = it.name && area.length ? bestLocal(it, area) : null;
+          // Out-of-town saves only keep a Boston match if the name is an exact match (e.g. a Felipe's saved oddly);
+          // otherwise they're looked up in their own city below.
+          if (m && elsewhere(it) && !sameName(it.name, m.name)) m = null;
+          if (m && elsewhere(it)) it.elsewhereButHome = true;
           if (m) found.set(it, m); else left.push(it);
         });
         msg(`Matched ${found.size} of ${todo.length}. Looking up the rest…`, 60);
@@ -263,8 +280,8 @@ export function openImport({ onDone }) {
         let failures = 0;
         for (let i = 0; i < left.length && running; i++) {
           const it = left[i];
-          if (it.name && !elsewhere(it) && failures < 3) {
-            try { const m = await searchFallback(it); if (m) found.set(it, m); failures = 0; }
+          if (it.name && failures < 3) {
+            try { const m = await (elsewhere(it) ? searchAnywhere(it) : searchFallback(it)); if (m) found.set(it, m); failures = 0; }
             catch { failures++; }
             await pause(350);
           }
@@ -274,15 +291,14 @@ export function openImport({ onDone }) {
           const m = found.get(it);
           const row = {
             src: it, status: it.status,
-            name: m && !elsewhere(it) ? m.name : it.name || "Dropped pin",
-            matchName: m ? m.name : "",
+            name: m ? m.name : it.name || "Dropped pin",
             osmId: m?.osmId || null, kind: kindOf(m || {}), cuisine: m?.cuisine || "", address: m?.address || it.address || "",
-            hood: m?.hood || "", website: m?.website || "", lat: m?.lat ?? it.lat ?? null, lng: m?.lng ?? it.lng ?? null,
-            matched: Boolean(m), elsewhere: elsewhere(it),
+            hood: m?.hood || "", city: m?.city || "", website: m?.website || "", lat: m?.lat ?? it.lat ?? null, lng: m?.lng ?? it.lng ?? null,
+            matched: Boolean(m), elsewhere: elsewhere(it) && !it.elsewhereButHome,
           };
           row.dup = isDup(row);
           // Unmatched places, and ones Google says are probably outside Boston, start unticked.
-          row.include = !row.dup && row.matched && !row.elsewhere;
+          row.include = !row.dup && row.matched; // includes food places found in other cities
           rows.push(row);
         }
         running = false;
@@ -301,7 +317,7 @@ export function openImport({ onDone }) {
             <label class="improw ${r.include ? "" : "off"}">
               <input type="checkbox" data-i="${i}" ${r.include ? "checked" : ""}>
               <span class="grow"><b>${esc(r.name)}</b>
-                <span class="meta">${r.dup ? "Already on your list" : r.elsewhere ? (r.matched ? `Saved outside your usual area (a trip?). Ticking adds the Boston match: ${esc(r.matchName)}` : "Saved outside your usual area (a trip?)") : r.matched ? esc([r.cuisine, r.address, r.hood].filter(Boolean).join(" · ") || "Found on map") : r.lat != null ? "Map location only (not a known restaurant)" : "Not found in the Boston area"}</span></span>
+                <span class="meta">${r.dup ? "Already on your list" : r.elsewhere ? (r.matched ? `Outside Boston: ${esc([r.cuisine, r.city || r.hood].filter(Boolean).join(" · ") || "found on the map")}` : "Outside Boston, and not a food place we could find") : r.matched ? esc([r.cuisine, r.address, r.hood].filter(Boolean).join(" · ") || "Found on map") : r.lat != null ? "Map location only (not a known restaurant)" : "Not found in the Boston area"}</span></span>
               <span class="pill ${r.status}">${r.status === "been" ? "Been" : "Want to go"}</span>
             </label>`).join("")}</div>
           <button class="btn primary block mt" id="impGo">Import ${rows.filter((r) => r.include).length} places</button>`;
@@ -315,7 +331,7 @@ export function openImport({ onDone }) {
           const pick = rows.filter((r) => r.include);
           if (!pick.length) return toast("Nothing selected");
           await store.addMany(pick.map((r) => ({
-            name: r.elsewhere && r.matchName ? r.matchName : r.name, osmId: r.osmId, kind: r.kind, cuisine: r.cuisine, address: r.address, hood: r.hood,
+            name: r.name, osmId: r.osmId, kind: r.kind, cuisine: r.cuisine, address: r.address, hood: r.hood,
             website: r.website, lat: r.lat, lng: r.lng, gmapsUrl: r.src.url || "",
             status: r.status, notes: r.src.note || "",
             ratings: { me: r.src.rating && me === "me" ? r.src.rating : null, pt: r.src.rating && me === "pt" ? r.src.rating : null },
@@ -333,4 +349,4 @@ export function openImport({ onDone }) {
 }
 
 // Exposed for testing.
-export const _test = { parseCSV, fromCSV, fromGeoJSON, coordsFromUrl, similar, score, nameVariants, bestLocal };
+export const _test = { parseCSV, fromCSV, fromGeoJSON, coordsFromUrl, similar, score, nameVariants, bestLocal, searchAnywhere, sameName };
