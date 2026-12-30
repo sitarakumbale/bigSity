@@ -33,11 +33,10 @@ export function groupOf(ev) {
   const c = `${ev.category}`.toUpperCase();
   if (/MUSIC|JAZZ|CLASSICAL|CONCERT|OPERA|SYMPHON/.test(c)) return "music";
   if (/COMEDY|STAND-?UP|IMPROV/.test(c)) return "comedy";
-  if (/FILM|MOVIE|SCREENING|CINEMA/.test(c)) return "film";
-  if (/BOOK|AUTHOR|READING|LITERA|POETRY/.test(c)) return "books";
+  if (/FILM|MOVIE|SCREENING|CINEMA|BOOK|AUTHOR|READING|LITERA|POETRY/.test(c)) return "filmbooks";
   return "more";
 }
-const GROUPS = [["all", "All"], ["learn", "🎓 Learn"], ["music", "🎵 Music"], ["comedy", "🎤 Comedy"], ["film", "🎬 Film"], ["books", "📚 Books"], ["more", "✨ More"], ["interested", "★"]];
+const GROUPS = [["all", "All"], ["learn", "🎓 Learn"], ["music", "🎵 Music"], ["comedy", "🎤 Comedy"], ["filmbooks", "🎬 Film & Books"], ["more", "✨ More"], ["interested", "★"]];
 const BOOK_AHEAD_MAX = 2;
 
 function upcoming() {

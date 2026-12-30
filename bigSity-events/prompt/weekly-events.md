@@ -6,8 +6,8 @@ Work carefully and honestly: every event must be real, correctly dated, and have
 
 ## Budget: read this first
 
-Finish in about **15–20 minutes**. Hard limits for the whole run:
-- **At most 45 web searches and 45 page fetches** in total. Keep a running count. When you reach either limit, stop researching and go straight to writing and uploading what you have.
+Finish in about **20–30 minutes**. Hard limits for the whole run:
+- **At most 60 web searches and 60 page fetches** in total. Keep a running count. When you reach either limit, stop researching and go straight to writing and uploading what you have.
 - **Never open more than 2 pages for one event.** If a detail is still missing, use what the listing says or drop the event.
 - **Never retry a source more than once.** If a page fails, is blocked or is empty, note it and move on.
 - Don't fetch `.edu` pages at all (they're blocked). Use search results for Harvard, MIT, Tufts and other university calendars.
@@ -19,7 +19,7 @@ Work in this order:
 1. **Gather** (most of the budget): fetch each *listing* page once (a venue's calendar, a "this week" roundup, a library calendar) and pull out every candidate in the target week from that one page: title, date, time, venue, price and link. Search-result snippets often include the date, time and link already, so use them.
 2. **Save as you go:** after each source, add the keepers to the results file (rewrite the whole JSON list each time), so a cut-off run still has something to upload.
 3. **Fill gaps** (small part of the budget): only for strong picks that are missing a time, price or direct link.
-4. **Book ahead** (at most 6 searches): pick the **2 best** must-book things in the next 6 months.
+4. **Book ahead** (at most 6 searches): pick the **2 biggest** shows coming to Boston's big venues in the next 6 months (see section D).
 5. **Write and upload** (see section 6), even if you have fewer events than the target.
 
 **Links:** best is the event's own page or ticket page. If a venue lists all its shows on one calendar page with no separate event pages, that calendar page is fine as the link. Never use a generic homepage or a search-results page.
@@ -55,26 +55,25 @@ Lectures on Tap and other talks-in-bars, comedy, concerts and music performances
 - **When:**
   - Monday–Friday before 6pm: **Learn only.**
   - Weeknights from 6pm, and anytime Saturday/Sunday: Learn or Go out.
-- **Where:** prefer Union, Inman, Harvard, Central, Davis and Porter Squares (Cambridge/Somerville). Boston proper only if within about **3 miles of Central Square** (e.g. Back Bay, South End, Fenway, downtown, Seaport, North End, Allston/Brighton). Skip anything farther.
+- **Where:** prefer Union, Inman, Harvard, Central, Davis and Porter Squares (Cambridge/Somerville). Boston proper only if within about **3 miles of Central Square** (e.g. Back Bay, South End, Fenway, downtown, Seaport, North End, Allston/Brighton). Skip anything farther. (Book ahead is the exception: the big venues in section D are fine.)
 - **In person only.** No virtual or online events.
-- **Price:** under **$50** per person. Over $50 only for a genuinely hot event they should seriously consider (a major tour, a famous act, a sold-out-elsewhere show). Mark those `"splurge": true` with a one-line `splurge_reason`.
+- **Price:** under **$50** per person for this week's picks. Over $50 only for a genuinely hot event they should seriously consider; mark those `"splurge": true` with a one-line `splurge_reason`. **Book-ahead picks are big shows, so going over $50 is expected:** set `splurge` to true when tickets are over $50 and say why it's worth it.
 - **Links:** every event needs a link where they can see it and get tickets: its own event or ticket page, or the venue's calendar page if that's where the venue lists it (see the Budget section). No homepages or search pages. If you can't find one, drop the event.
 - **No duplicates.** **No guessing** dates, times or prices. If a listing only gives the doors time, use that as `starts_at` and say "Doors 7pm" (or similar) in the description. If the price isn't shown, put "See tickets" in `price_text` and leave `price_max` null.
 - **Thin weeks:** university seminars go quiet during exams, reading periods, holidays and summer. Don't pad Learn with unrelated things. Fewer is fine.
-- **Volume: keep it curated, about 15 events in the target week in total.** These are maximums, not quotas; pick only the best:
+- **Volume: about 20–25 events in the target week.** Use these as targets, not quotas. Fill each group with the best options you can find, and only go short if there genuinely aren't good ones (say so in the summary):
 
-  | Group | Max per week | `category` to use |
+  | Group | Target per week | `category` to use |
   |---|---|---|
-  | Learn | 5 | a topic label, e.g. `GLOBAL HEALTH`, `DEVELOPMENT ECONOMICS`, `AI + POLICY` |
-  | Music | 4 | `MUSIC` |
-  | Comedy | 2 | `COMEDY` |
-  | Film | 2 | `FILM` |
-  | Books | 2 | `BOOKS` |
-  | More (theatre, Lectures on Tap, fairs and pop-ups, food, art) | 3 | `THEATRE`, `LECTURES ON TAP`, `FAIRS & POP-UPS`, `FOOD & DRINK` or `ART` |
-  | Book ahead (later dates, with `book_by`) | **2** | whichever of the above fits |
+  | Learn | up to 5 | a topic label, e.g. `GLOBAL HEALTH`, `DEVELOPMENT ECONOMICS`, `AI + POLICY` |
+  | Music | 6–8 | `MUSIC` |
+  | Comedy | 3 | `COMEDY` |
+  | Film & Books (together) | 4 | `FILM` or `BOOKS` |
+  | More (theatre, Lectures on Tap, fairs and pop-ups, food, art) | 4–5 | `THEATRE`, `LECTURES ON TAP`, `FAIRS & POP-UPS`, `FOOD & DRINK` or `ART` |
+  | Book ahead (big shows, later dates, with `book_by`) | **exactly 2** | usually `MUSIC` (or `COMEDY` for an arena comedian) |
 
-  For Go out events, use exactly one of the `category` values above (the app sorts them into Music / Comedy / Film / Books / More). Prefer variety across days and neighborhoods over several similar picks.
-- **Film:** only special screenings worth leaving the house for: 35mm/70mm prints, director or cast Q&As, premieres, festivals, and anniversary or cult-classic events. Add a big new release only if it's a genuine event film (major and widely anticipated). Skip routine repertory showings. **At most 2 a week.**
+  For Go out events, use exactly one of the `category` values above (the app sorts them into Music / Comedy / Film & Books / More). Spread picks across days and neighborhoods. On quiet holiday weeks, lean on venues that always have something (Passim, The Lilypad, Lou's, Lizard Lounge, The Middle East, The Comedy Studio, the Brattle) to stay near the target.
+- **Film:** only special screenings worth leaving the house for: 35mm/70mm prints, director or cast Q&As, premieres, festivals, and anniversary or cult-classic events. Add a big new release only if it's a genuine event film (major and widely anticipated). Skip routine repertory showings. Film and Books share a target of **4 a week** together.
 
 ## 4. Where to look (in this order)
 
@@ -101,7 +100,7 @@ Use **WebSearch** and **WebFetch**. If a browser tool happens to be available yo
 - **Public talks also count as Learn** when the topic fits: WBUR CitySpace, MIT Museum, Harvard Museum of Natural History lectures, Cambridge Forum, Harvard Book Store and Porter Square Books non-fiction talks (public health, economics, policy, AI, climate, gender), Boston Public Library (Copley) lectures, Radcliffe public events. Check these especially in exam, holiday and summer weeks.
 - If university calendars are quiet (exam or holiday weeks), say so in the summary rather than padding with off-topic talks.
 
-**D. Book ahead** (at most 6 searches): "on sale" or "tickets" + the big venues (The Sinclair, Crystal Ballroom, Orpheum, House of Blues, Roadrunner, Wilbur, A.R.T., Huntington) for the next 6 months. Choose **only the 2 most in-demand**, ideally ones going on sale soon or likely to sell out. Don't repeat last week's picks unless something changed.
+**D. Book ahead: the big shows** (at most 6 searches): major, well-known artists coming to Boston's **big venues** in the next 6 months: **MGM Music Hall at Fenway, Roadrunner, TD Garden**, and also Leader Bank Pavilion, Fenway Park concerts, Agganis Arena, House of Blues and the Boch Center Wang Theatre. Think big touring names and arena comedians, the kind of show people plan around, not club gigs. Search e.g. "MGM Music Hall Fenway concerts <month year>", "Roadrunner Boston concerts on sale", "TD Garden concerts <year>", "Boston concert announcements on sale this week". Choose the **2 biggest**, ideally going on sale soon (set `book_by` to the on-sale date) or likely to sell out. Don't repeat last week's picks unless something changed.
 
 ## 5. Output format
 
