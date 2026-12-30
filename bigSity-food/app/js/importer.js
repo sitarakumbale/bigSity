@@ -5,7 +5,7 @@
 // Then finds each place in OpenStreetMap so it gets a map pin and cuisine.
 
 import { store } from "./store.js";
-import { searchPlaces, fetchDetails } from "./places.js";
+import { searchPlaces, fetchFoodInArea } from "./places.js";
 import { esc, openSheet, toast, I, kindOf } from "./ui.js";
 
 const BOSTON = { lat: 42.3555, lng: -71.064 };
@@ -97,37 +97,81 @@ const guessStatus = (name, isReviews) =>
   isReviews || /favou?rite|starred|been|visited|loved|liked/i.test(name) ? "been" : "want";
 
 // ---------- matching to OpenStreetMap ----------
-const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-function similar(a, b) {
-  const A = norm(a), B = norm(b);
-  if (!A || !B) return false;
-  if (A === B || A.includes(B) || B.includes(A)) return true;
-  const STOP = new Set(["the", "and", "restaurant", "cafe", "bar", "of", "a"]);
-  const wa = A.split(" ").filter((w) => !STOP.has(w)), wb = B.split(" ").filter((w) => !STOP.has(w));
-  if (!wa.length || !wb.length) return false;
-  const same = (x, y) => x === y || (x.length >= 4 && y.length >= 4 && (x.startsWith(y) || y.startsWith(x)));
-  const hits = wa.filter((x) => wb.some((y) => same(x, y))).length;
-  return hits / Math.max(wa.length, wb.length) >= 0.5;
+// Greater Boston (Cambridge, Somerville, Boston, Brookline, Watertown, Medford...). Places outside it aren't matched.
+const AREA = { s: 42.2, w: -71.3, n: 42.47, e: -70.95 };
+const PLACE_WORDS = new Set(["cambridge", "somerville", "boston", "brookline", "harvard", "square", "sq", "lechmere", "central",
+  "davis", "porter", "union", "inman", "kendall", "allston", "brighton", "watertown", "medford", "arlington", "ma", "usa"]);
+const FILLER = new Set(["the", "and", "of", "a", "an", "restaurant", "cafe", "bar", "co", "inc", "llc", "company", "shop", "house", "eatery"]);
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/['’]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+const tokens = (s) => norm(s).split(" ").filter((w) => w && !FILLER.has(w) && !PLACE_WORDS.has(w));
+
+// "Si Cara- Cambridge" → "Si Cara"; "Cambridge - Jaho Coffee..." → "Jaho Coffee..."; "X | Harvard square" → "X".
+function nameVariants(name) {
+  const parts = String(name).split(/\s*[|@]\s*|\s+-\s*|-\s+|\s+–\s+/).map((x) => x.trim()).filter(Boolean);
+  const useful = parts.filter((x) => tokens(x).length);
+  return [...new Set([name, ...useful])];
 }
-const km = (a, b) => {
-  const R = 6371, dLat = ((b.lat - a.lat) * Math.PI) / 180, dLng = ((b.lng - a.lng) * Math.PI) / 180;
-  const x = Math.sin(dLat / 2) ** 2 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(x));
+
+// Words that describe a kind of place, not which place. They never make two names match on their own.
+const GENERIC = new Set(["bakery", "bakeshop", "pizzeria", "pizza", "kitchen", "grill", "club", "jazz", "cuisine", "coffee", "roasters",
+  "roaster", "tea", "bubble", "bistro", "tavern", "dining", "craft", "burger", "burgers", "sandwich", "sandwiches", "ice", "cream",
+  "creamery", "wine", "pub", "lounge", "diner", "deli", "market", "express", "indian", "thai", "mexican", "cuban", "japanese", "korean",
+  "chinese", "vietnamese", "italian", "french", "asian", "belgian", "waffles", "waffle", "homemade", "sushi", "ramen", "noodle",
+  "noodles", "bagel", "bagels", "taqueria", "cantina", "steakhouse", "brewery", "brewing", "supplies", "baking", "american"]);
+const distinct = (toks) => toks.filter((w) => !GENERIC.has(w));
+const sameWord = (x, y) => {
+  if (x === y) return true;
+  const [a, b] = x.length <= y.length ? [x, y] : [y, x];
+  return a.length >= 5 && b.startsWith(a) && a.length / b.length >= 0.75; // "chutney" ~ "chutneys", not "masa" ~ "masala"
 };
 
-async function matchItem(item) {
-  if (!item.name) return item.lat != null ? { lat: item.lat, lng: item.lng, matched: false } : null;
-  const bias = item.lat != null ? item : BOSTON;
-  const query = item.address ? `${item.name} ${item.address.split(",")[0]}` : item.name;
-  let hits = await searchPlaces(query, bias.lat, bias.lng, { limit: 5 });
-  if (!hits.length && item.address) hits = await searchPlaces(item.name, bias.lat, bias.lng, { limit: 5 });
-  const best = hits.find((h) => similar(h.name, item.name) && (item.lat == null || km(h, item) < 0.4));
-  if (best) {
-    let extra = null;
-    if (best.osmId) { try { extra = await fetchDetails(best.osmId); } catch { /* optional */ } }
-    return { ...best, kind: extra?.kind || best.kind || "", cuisine: extra?.cuisine || "", website: extra?.website || "", address: best.address || extra?.address || "", matched: true };
+// 0..1 similarity between two names, judged on their distinctive words.
+function score(a, b) {
+  const A = tokens(a), B = tokens(b);
+  if (!A.length || !B.length) return 0;
+  if (A.join(" ") === B.join(" ")) return 1;
+  const dA = distinct(A), dB = distinct(B);
+  if (!dA.length || !dB.length) return 0; // only generic words on one side: too vague to trust
+  const hitsA = dA.filter((x) => dB.some((y) => sameWord(x, y))).length;
+  const hitsB = dB.filter((y) => dA.some((x) => sameWord(x, y))).length;
+  if (!hitsA) return 0;
+  // The first distinctive word of the shorter name must appear in the other ("Black Ruby" needs "black" AND it can't be just a prefix).
+  const [shortD, longD] = dA.length <= dB.length ? [dA, dB] : [dB, dA];
+  if (!longD.some((y) => sameWord(shortD[0], y))) return 0;
+  // Unmatched distinctive words on either side count against it ("Masala Square" isn't "Tikki Masala").
+  return Math.min(hitsA, hitsB) / Math.max(dA.length, dB.length);
+}
+function similar(a, b) { return score(a, b) >= 0.6; }
+
+function bestLocal(item, places) {
+  let best = null, bestScore = 0;
+  for (const v of nameVariants(item.name)) {
+    for (const p of places) {
+      const sc = score(v, p.name);
+      if (sc > bestScore) { best = p; bestScore = sc; }
+    }
   }
-  return item.lat != null ? { lat: item.lat, lng: item.lng, matched: false } : null;
+  return bestScore >= 0.6 ? best : null;
+}
+
+async function searchFallback(item) {
+  for (const v of nameVariants(item.name)) {
+    const hits = await searchPlaces(v, 42.3736, -71.1097, { limit: 5, bbox: AREA, signal: AbortSignal.timeout(5000) });
+    const best = hits.find((h) => similar(h.name, v));
+    if (best) return best;
+  }
+  return null;
+}
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Google's place links carry an id whose first hex digits roughly encode where the place is.
+// Places whose prefix differs from most of the list are probably elsewhere (e.g. a Chicago trip).
+const regionOf = (url = "") => (url.match(/!1s(0x[0-9a-f]{4})/i) || [])[1] || "";
+function usualRegion(items) {
+  const c = {};
+  items.forEach((it) => { const r = regionOf(it.url); if (r) c[r] = (c[r] || 0) + 1; });
+  const [top, n] = Object.entries(c).sort((a, b) => b[1] - a[1])[0] || [];
+  return n >= 3 ? top : "";
 }
 
 // ---------- the import sheet ----------
@@ -196,29 +240,51 @@ export function openImport({ onDone }) {
         box.innerHTML = `<div class="progress"><div class="bar" id="impBar"></div></div><p class="meta" id="impMsg">Finding places… 0 of ${todo.length}</p><button class="btn block mt" id="impStop">Stop and review what's found</button>`;
         box.querySelector("#impStop").onclick = () => (running = false);
         rows = [];
-        let i = 0;
-        async function worker() {
-          while (running && i < todo.length) {
-            const it = todo[i++];
-            let m = null;
-            try { m = await matchItem(it); } catch { /* network hiccup: leave unmatched */ }
-            const row = {
-              src: it, status: it.status,
-              name: m?.matched ? m.name : it.name || "Dropped pin",
-              osmId: m?.osmId || null, kind: kindOf(m || {}), cuisine: m?.cuisine || "", address: m?.address || it.address || "",
-              hood: m?.hood || "", website: m?.website || "", lat: m?.lat ?? null, lng: m?.lng ?? null,
-              matched: !!m?.matched,
-            };
-            row.dup = isDup(row);
-            row.include = !row.dup && row.matched; // non-restaurants (museums, parks…) start unticked
-            rows.push(row);
-            const done = rows.length;
-            const bar = box.querySelector("#impBar"), msg = box.querySelector("#impMsg");
-            if (bar) bar.style.width = (100 * done) / todo.length + "%";
-            if (msg) msg.textContent = `Finding places… ${done} of ${todo.length}`;
+        const msg = (text, pct) => {
+          const bar = box.querySelector("#impBar"), m = box.querySelector("#impMsg");
+          if (m) m.textContent = text;
+          if (bar && pct != null) bar.style.width = pct + "%";
+        };
+        // 1. One download of every food & drink place in the Boston area, then match names on the phone.
+        msg("Downloading Boston-area restaurants and cafés…", 5);
+        let area = [];
+        try { area = await fetchFoodInArea(AREA.s, AREA.w, AREA.n, AREA.e); }
+        catch { msg("Couldn't download the map data; searching one by one instead (slower)…", 5); }
+        const home = usualRegion(todo);
+        const elsewhere = (it) => home && regionOf(it.url) && regionOf(it.url) !== home;
+        const found = new Map(), left = [];
+        todo.forEach((it) => {
+          const m = it.name && area.length ? bestLocal(it, area) : null;
+          if (m) found.set(it, m); else left.push(it);
+        });
+        msg(`Matched ${found.size} of ${todo.length}. Looking up the rest…`, 60);
+        // 2. Careful search (Boston area only) just for the leftovers. Skips places saved elsewhere,
+        //    and gives up if the search service isn't answering, so the import always finishes.
+        let failures = 0;
+        for (let i = 0; i < left.length && running; i++) {
+          const it = left[i];
+          if (it.name && !elsewhere(it) && failures < 3) {
+            try { const m = await searchFallback(it); if (m) found.set(it, m); failures = 0; }
+            catch { failures++; }
+            await pause(350);
           }
+          msg(`Matched ${found.size} of ${todo.length}. Looking up the rest… ${i + 1} of ${left.length}`, 60 + (40 * (i + 1)) / left.length);
         }
-        await Promise.all([worker(), worker()]);
+        for (const it of todo) {
+          const m = found.get(it);
+          const row = {
+            src: it, status: it.status,
+            name: m && !elsewhere(it) ? m.name : it.name || "Dropped pin",
+            matchName: m ? m.name : "",
+            osmId: m?.osmId || null, kind: kindOf(m || {}), cuisine: m?.cuisine || "", address: m?.address || it.address || "",
+            hood: m?.hood || "", website: m?.website || "", lat: m?.lat ?? it.lat ?? null, lng: m?.lng ?? it.lng ?? null,
+            matched: Boolean(m), elsewhere: elsewhere(it),
+          };
+          row.dup = isDup(row);
+          // Unmatched places, and ones Google says are probably outside Boston, start unticked.
+          row.include = !row.dup && row.matched && !row.elsewhere;
+          rows.push(row);
+        }
         running = false;
         step4();
       }
@@ -235,7 +301,7 @@ export function openImport({ onDone }) {
             <label class="improw ${r.include ? "" : "off"}">
               <input type="checkbox" data-i="${i}" ${r.include ? "checked" : ""}>
               <span class="grow"><b>${esc(r.name)}</b>
-                <span class="meta">${r.dup ? "Already on your list" : r.matched ? esc([r.cuisine, r.address, r.hood].filter(Boolean).join(" · ") || "Found on map") : r.lat != null ? "Map location only (not a known restaurant)" : "Not found: no map pin"}</span></span>
+                <span class="meta">${r.dup ? "Already on your list" : r.elsewhere ? (r.matched ? `Saved outside your usual area (a trip?). Ticking adds the Boston match: ${esc(r.matchName)}` : "Saved outside your usual area (a trip?)") : r.matched ? esc([r.cuisine, r.address, r.hood].filter(Boolean).join(" · ") || "Found on map") : r.lat != null ? "Map location only (not a known restaurant)" : "Not found in the Boston area"}</span></span>
               <span class="pill ${r.status}">${r.status === "been" ? "Been" : "Want to go"}</span>
             </label>`).join("")}</div>
           <button class="btn primary block mt" id="impGo">Import ${rows.filter((r) => r.include).length} places</button>`;
@@ -249,7 +315,7 @@ export function openImport({ onDone }) {
           const pick = rows.filter((r) => r.include);
           if (!pick.length) return toast("Nothing selected");
           await store.addMany(pick.map((r) => ({
-            name: r.name, osmId: r.osmId, kind: r.kind, cuisine: r.cuisine, address: r.address, hood: r.hood,
+            name: r.elsewhere && r.matchName ? r.matchName : r.name, osmId: r.osmId, kind: r.kind, cuisine: r.cuisine, address: r.address, hood: r.hood,
             website: r.website, lat: r.lat, lng: r.lng, gmapsUrl: r.src.url || "",
             status: r.status, notes: r.src.note || "",
             ratings: { me: r.src.rating && me === "me" ? r.src.rating : null, pt: r.src.rating && me === "pt" ? r.src.rating : null },
@@ -267,4 +333,4 @@ export function openImport({ onDone }) {
 }
 
 // Exposed for testing.
-export const _test = { parseCSV, fromCSV, fromGeoJSON, coordsFromUrl, similar };
+export const _test = { parseCSV, fromCSV, fromGeoJSON, coordsFromUrl, similar, score, nameVariants, bestLocal };

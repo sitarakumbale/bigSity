@@ -43,6 +43,14 @@ export async function fetchNearby(s, w, n, e) {
   return (await overpass(q)).map(fromOsm).filter((p) => p.name && p.lat != null);
 }
 
+// Every named food & drink place in a box, in ONE request (used by the Google Maps import).
+export async function fetchFoodInArea(s, w, n, e, signal) {
+  const b = `(${s},${w},${n},${e})`;
+  const q = `[out:json][timeout:90];(nwr[amenity~"^(restaurant|cafe|fast_food|bar|pub|ice_cream|food_court|biergarten)$"][name]${b};` +
+            `nwr[shop~"^(bakery|pastry|confectionery|coffee|deli|tea|ice_cream|chocolate)$"][name]${b};);out center tags;`;
+  return (await overpass(q, signal)).map(fromOsm).filter((p) => p.name && p.lat != null);
+}
+
 // Extra details (cuisine, website, address) for one OSM place.
 export async function fetchDetails(osmId) {
   const [type, id] = osmId.split("/");
@@ -67,14 +75,18 @@ function fromPhoton(f) {
 }
 
 // Search-as-you-type for food places, biased toward a point (usually the map center).
-export async function searchPlaces(q, lat, lng, { foodOnly = true, limit = 8, signal } = {}) {
+export async function searchPlaces(q, lat, lng, { foodOnly = true, limit = 8, signal, bbox } = {}) {
   const params = new URLSearchParams({ q, limit: String(limit * 2), lang: "en" });
   if (lat != null) { params.set("lat", lat); params.set("lon", lng); params.set("location_bias_scale", "0.1"); }
-  if (foodOnly) FOOD.split("|").forEach((v) => params.append("osm_tag", "amenity:" + v));
+  if (foodOnly) {
+    FOOD.split("|").forEach((v) => params.append("osm_tag", "amenity:" + v));
+    ["bakery", "pastry", "coffee", "deli", "confectionery"].forEach((v) => params.append("osm_tag", "shop:" + v));
+  }
+  if (bbox) params.set("bbox", `${bbox.w},${bbox.s},${bbox.e},${bbox.n}`); // only inside this area
   const res = await fetch(PHOTON + "?" + params, { signal });
   if (!res.ok) throw new Error("Search " + res.status);
   const hits = ((await res.json()).features || []).map(fromPhoton).filter((p) => p.name && p.lat != null);
-  if (lat == null) return hits.slice(0, limit);
+  if (lat == null || bbox) return hits.slice(0, limit);
   // Only show places within ~60 km of the map center when there are any;
   // otherwise fall back to everything (handy when you're traveling).
   const near = hits.filter((p) => Math.hypot(p.lat - lat, (p.lng - lng) * Math.cos((lat * Math.PI) / 180)) < 0.55);
