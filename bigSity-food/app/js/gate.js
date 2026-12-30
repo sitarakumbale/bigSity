@@ -77,7 +77,8 @@ function signIn(next) {
 function chooseList(next) {
   const el = show(`
     <h1 class="h">Welcome!</h1>
-    <form class="form" id="who"><label class="field"><span>Your first name</span><input name="name" maxlength="40" required autocomplete="given-name"></label></form>
+    <form class="form" id="who"><label class="field"><span>1. Your first name</span><input name="name" maxlength="40" required autocomplete="given-name" enterkeyhint="done"></label></form>
+    <p class="gate-step">2. Then choose one:</p>
     <div class="gate-choices">
       <button class="gate-choice" data-c="new"><b>Start a new list</b><span class="meta">You'll get a code to send your partner.</span></button>
       <button class="gate-choice" data-c="join"><b>Join a list</b><span class="meta">Your partner already started one and sent you a code.</span></button>
@@ -85,6 +86,12 @@ function chooseList(next) {
     <form class="form" id="joinform" hidden><label class="field"><span>Invite code</span><input name="code" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="e.g. 7F3K9Q"></label>
       <button class="btn primary block">Join</button></form>
     <p class="gate-error" hidden></p>`);
+  // Pressing Go/Return on a phone keyboard must not reload the page (that wiped the name).
+  el.querySelector("#who").addEventListener("submit", (e) => {
+    e.preventDefault();
+    el.querySelector("[name=name]").blur();
+    if (nameOk()) { setError(el, ""); el.querySelector(".gate-step").classList.add("nudge"); }
+  });
   const nameOk = () => {
     const name = String(el.querySelector("[name=name]").value).trim();
     if (!name) { setError(el, "Add your first name first."); el.querySelector("[name=name]").focus(); }

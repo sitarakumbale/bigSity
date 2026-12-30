@@ -532,6 +532,14 @@ function setView(v) {
 document.querySelectorAll("[data-icon]").forEach((el) => el.insertAdjacentHTML("afterbegin", I[el.dataset.icon]));
 
 $("#seg").addEventListener("click", (e) => { const b = e.target.closest("[data-view]"); if (b) setView(b.dataset.view); });
+// Tapping the app name goes "home": close anything open and show the map.
+$("#brandBtn").addEventListener("click", () => {
+  document.querySelectorAll(".backdrop").forEach((b) => b.remove());
+  if (S.detail) { S.detail = null; $("#detail").hidden = true; }
+  M.cancelPick(); $("#pinBanner").hidden = true;
+  setView("map");
+  renderAll();
+});
 $("#filters").addEventListener("click", (e) => {
   const st = e.target.closest("[data-status]");
   if (st) { S.status = st.dataset.status; return renderAll(); }

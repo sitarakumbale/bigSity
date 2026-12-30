@@ -250,3 +250,9 @@ input, select, textarea { font-size: 16px !important; }
 body.readonly .fab, body.readonly #settingsBtn, body.readonly [data-act=edit], body.readonly [data-act=delete],
 body.readonly [data-act=went], body.readonly [data-act=unwent], body.readonly .adddish, body.readonly .x,
 body.readonly .notes-card, body.readonly .visited-card, body.readonly .hint, body.readonly .nearby-actions { display: none !important; }
+
+.gate-step { font-weight: 700; font-size: 14px; margin-top: 4px; }
+.gate-step.nudge { color: var(--accent); animation: nudge .5s ease-in-out 2; }
+@keyframes nudge { 50% { transform: translateX(6px); } }
+
+button.brand { padding: 0; text-align: left; line-height: 1.2; }
