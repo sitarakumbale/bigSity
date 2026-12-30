@@ -66,7 +66,7 @@ Lectures on Tap and other talks-in-bars, comedy, concerts and music performances
   | Group | Target per week | `category` to use |
   |---|---|---|
   | Learn | up to 5 | a topic label, e.g. `GLOBAL HEALTH`, `DEVELOPMENT ECONOMICS`, `AI + POLICY` |
-  | Music | 6–8 | `MUSIC` |
+  | Music | 6–8 (**never more than 8**; if you have more, keep the most varied) | `MUSIC` |
   | Comedy | 3 | `COMEDY` |
   | Film & Books (together) | 4 | `FILM` or `BOOKS` |
   | More (theatre, Lectures on Tap, fairs and pop-ups, food, art) | 4–5 | `THEATRE`, `LECTURES ON TAP`, `FAIRS & POP-UPS`, `FOOD & DRINK` or `ART` |
@@ -84,8 +84,8 @@ Use **WebSearch** and **WebFetch**. If a browser tool happens to be available yo
 2. Search "things to do Cambridge Somerville this weekend <dates>" and "Boston events this week <dates>", and use one or two good roundups (Boston Globe, WBUR ARTery, Cambridge Day, Arts Boston, Somerville Arts Council).
 
 **B. Venue calendars** (fetch each calendar page once; if it fails, try one search like "<venue> calendar <month year>"):
-- Music: The Sinclair, Crystal Ballroom and Somerville Theatre, The Middle East (all rooms), Club Passim, City Winery Boston, Lizard Lounge, The Lilypad (Inman Sq jazz), Lou's (13 Brattle St, Harvard Sq: jazz, bands, DJ nights and its monthly "Lou's Underground" concert; listed on harvardsquare.com), Brighton Music Hall, The Rockwell, Arts at the Armory (Somerville).
-- Comedy: ImprovBoston, The Comedy Studio, The Rockwell.
+- Music: The Sinclair, Crystal Ballroom and Somerville Theatre, The Middle East (all rooms), Club Passim, City Winery Boston, Lizard Lounge, The Lilypad (Inman Sq jazz), Lou's (13 Brattle St, Harvard Sq: jazz, bands, DJ nights and its monthly "Lou's Underground" concert; harvardsquare.com blocks automated reading, so find its shows by search), Brighton Music Hall, The Rockwell, Arts at the Armory (Somerville).
+- Comedy: The Comedy Studio, The Rockwell, Laugh Boston.
 - Theatre: A.R.T. (American Repertory Theater), Central Square Theater.
 - Classical: Sanders Theatre and Jordan Hall (search only; their sites are .edu).
 - Talks in bars: Lectures on Tap (search "Lectures on Tap Boston <month>").
