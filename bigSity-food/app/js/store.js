@@ -95,16 +95,52 @@ async function loadHousehold() {
 async function loadAll() {
   const [{ data: rows, error }, { data: mem, error: e2 }] = await Promise.all([
     sb.from("restaurants").select("*, ratings(*), dishes(*)").order("created_at", { ascending: false }),
-    sb.from("members").select("user_id, display_name, joined_at").order("joined_at"),
+    sb.from("members").select("*").order("joined_at"), // "*" so a missing calendar_email column (older setup) doesn't break loading
   ]);
   fail(error); fail(e2);
   memberCount = mem.length;
   const me = mem.find((m) => m.user_id === myId), pt = mem.find((m) => m.user_id !== myId);
   state = {
     version: 1,
-    people: { me: { name: me?.display_name || "Me" }, pt: { name: pt?.display_name || "Henri", joined: Boolean(pt) } },
+    people: {
+      me: { name: me?.display_name || "Me", calendarEmail: me?.calendar_email || "" },
+      pt: { name: pt?.display_name || "Henri", joined: Boolean(pt), calendarEmail: pt?.calendar_email || "" },
+    },
     restaurants: rows.map(toApp),
+    events: state.events || [],
+    eventsError: state.eventsError || "",
   };
+  emit();
+  await loadEvents();
+}
+
+// ---------- events (bigSity-events) ----------
+// Loaded separately so the restaurant list still works if the events tables aren't set up yet.
+async function loadEvents() {
+  const since = new Date(Date.now() - 6 * 3600 * 1000).toISOString(); // keep tonight's events visible
+  const [{ data: evs, error }, { data: marks, error: e2 }] = await Promise.all([
+    sb.from("events").select("*").gte("starts_at", since).order("starts_at"),
+    sb.from("event_interest").select("event_id, user_id"),
+  ]);
+  if (error || e2) {
+    const m = String((error || e2).message || "");
+    state = { ...state, events: [], eventsError: /does not exist|schema cache|permission denied/i.test(m)
+      ? "Events aren't set up in the database yet (run run-once-events.sql)." : m };
+    return emit();
+  }
+  const byEvent = new Map();
+  for (const k of marks || []) {
+    const v = byEvent.get(k.event_id) || { me: false, pt: false };
+    v[k.user_id === myId ? "me" : "pt"] = true;
+    byEvent.set(k.event_id, v);
+  }
+  state = { ...state, eventsError: "", events: (evs || []).map((e) => ({
+    id: e.id, section: e.section, category: e.category, emoji: e.emoji, title: e.title,
+    startsAt: e.starts_at, endsAt: e.ends_at, venue: e.venue, neighborhood: e.neighborhood, address: e.address,
+    speaker: e.speaker, priceText: e.price_text, priceMax: e.price_max == null ? null : Number(e.price_max),
+    url: e.url, description: e.description, bookBy: e.book_by, splurge: e.splurge, splurgeReason: e.splurge_reason,
+    weekStart: e.week_start, interested: byEvent.get(e.id) || { me: false, pt: false },
+  })) };
   emit();
 }
 
@@ -116,7 +152,7 @@ function scheduleRefresh() {
 function startLive() {
   if (channel) return;
   channel = sb.channel("bigsity-live");
-  for (const table of ["restaurants", "ratings", "dishes", "members"]) {
+  for (const table of ["restaurants", "ratings", "dishes", "members", "events", "event_interest"]) {
     channel.on("postgres_changes", { event: "*", schema: "public", table }, scheduleRefresh);
   }
   channel.subscribe();
@@ -339,11 +375,34 @@ export const store = {
     return guarded(async () => fail((await sb.from("dishes").delete().eq("id", dishId)).error));
   },
 
+  // ----- events -----
+  async toggleInterest(eventId) {
+    if (mode !== "remote") readOnly();
+    const ev = (state.events || []).find((e) => e.id === eventId);
+    if (!ev) return;
+    const on = !ev.interested.me;
+    state = { ...state, events: state.events.map((e) => (e.id === eventId ? { ...e, interested: { ...e.interested, me: on } } : e)) };
+    emit();
+    return guarded(async () => {
+      const q = on
+        ? sb.from("event_interest").insert({ event_id: eventId, user_id: myId })
+        : sb.from("event_interest").delete().eq("event_id", eventId).eq("user_id", myId);
+      fail((await q).error);
+    });
+  },
+  async setCalendarEmail(email) {
+    if (mode !== "remote") readOnly();
+    const v = String(email || "").trim().slice(0, 200);
+    state = { ...state, people: { ...state.people, me: { ...state.people.me, calendarEmail: v } } };
+    emit();
+    return guarded(async () => fail((await sb.from("members").update({ calendar_email: v }).eq("user_id", myId)).error));
+  },
+
   async setPeople(people) {
     if (mode === "local") { state = { ...state, people }; return commitLocal(); }
     if (mode === "shared") readOnly();
     const name = String(people.me?.name || "").trim().slice(0, 40);
-    state = { ...state, people: { ...state.people, me: { name } } };
+    state = { ...state, people: { ...state.people, me: { ...state.people.me, name } } };
     emit();
     return guarded(async () => fail((await sb.from("members").update({ display_name: name }).eq("user_id", myId)).error));
   },

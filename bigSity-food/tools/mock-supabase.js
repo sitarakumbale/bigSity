@@ -4,7 +4,9 @@
 (function () {
   const DB_KEY = "mockdb", SESSION_KEY = "mock-session";
   const load = () => JSON.parse(localStorage.getItem(DB_KEY) || "null") ||
-    { users: [], households: [], members: [], restaurants: [], ratings: [], dishes: [] };
+    { users: [], households: [], members: [], restaurants: [], ratings: [], dishes: [], events: [], event_interest: [] };
+  const _load = load;
+  const loadFull = () => { const db = _load(); for (const k of ["users", "households", "members", "restaurants", "ratings", "dishes", "events", "event_interest"]) db[k] ||= []; return db; };
   const save = (db) => localStorage.setItem(DB_KEY, JSON.stringify(db));
   const uuid = () => crypto.randomUUID();
   const nowIso = () => new Date().toISOString();
@@ -16,7 +18,11 @@
   function visible(db, table) {
     const hh = myHH(db);
     const rids = new Set(db.restaurants.filter((r) => r.household_id === hh).map((r) => r.id));
+    db.events ||= []; db.event_interest ||= [];
+    const eids = new Set(db.events.filter((e) => e.household_id === hh).map((e) => e.id));
     return {
+      events: () => db.events.filter((e) => e.household_id === hh),
+      event_interest: () => db.event_interest.filter((x) => eids.has(x.event_id)),
       households: () => db.households.filter((h) => h.id === hh),
       members: () => db.members.filter((m) => m.household_id === hh),
       restaurants: () => db.restaurants.filter((r) => r.household_id === hh),
@@ -33,6 +39,7 @@
     upsert(p) { this.op = "upsert"; this.payload = p; return this; }
     delete() { this.op = "delete"; return this; }
     eq(c, v) { this.filters.push([c, v]); return this; }
+    gte(c, v) { this.ranges = [...(this.ranges || []), [c, v]]; return this; }
     order(c, o) { this.orderBy = [c, o?.ascending !== false]; return this; }
     single() { this.one = true; return this; }
     maybeSingle() { this.maybe = true; return this; }
@@ -50,9 +57,9 @@
       return { data: rows, error: null };
     }
     run() {
-      const db = load(), me = uid(), hh = myHH(db), t = this.table;
+      const db = loadFull(), me = uid(), hh = myHH(db), t = this.table;
       if (!me) return err("Not signed in");
-      const match = (row) => this.filters.every(([c, v]) => row[c] === v);
+      const match = (row) => this.filters.every(([c, v]) => row[c] === v) && (this.ranges || []).every(([c, v]) => row[c] >= v);
       const inHH = (rid) => db.restaurants.some((r) => r.id === rid && r.household_id === hh);
       if (this.op === "select") return this.finish(db, visible(db, t).filter(match));
       if (this.op === "insert" || this.op === "upsert") {
@@ -76,14 +83,19 @@
             row = { id: uuid(), note: "", added_by: me, created_at: nowIso(), ...row };
             if (row.added_by !== me || !inHH(row.restaurant_id)) return err("new row violates row-level security policy");
           }
-          if (t === "members" || t === "households") return err("permission denied");
+          if (t === "event_interest") {
+            row.user_id ??= me;
+            if (row.user_id !== me || !db.events.some((e) => e.id === row.event_id && e.household_id === hh)) return err("new row violates row-level security policy");
+            row.created_at = nowIso();
+          }
+          if (t === "members" || t === "households" || t === "events") return err("permission denied");
           db[t].push(row); out.push(row);
         }
         save(db);
         return this.finish(db, out);
       }
       if (this.op === "update") {
-        if (t === "members" && Object.keys(this.payload).some((k) => k !== "display_name")) return err("permission denied");
+        if (t === "members" && Object.keys(this.payload).some((k) => !["display_name", "calendar_email"].includes(k))) return err("permission denied");
         if (t === "households" && Object.keys(this.payload).some((k) => k !== "share_enabled")) return err("permission denied");
         if (t === "dishes") return err("permission denied");
         const rows = visible(db, t).filter(match).filter((r) => (t === "members" ? r.user_id === me : t === "ratings" ? r.user_id === me : true));
@@ -92,7 +104,8 @@
         return { data: null, error: null };
       }
       if (this.op === "delete") {
-        const rows = new Set(visible(db, t).filter(match).filter((r) => (t === "ratings" ? r.user_id === me : t === "dishes" ? r.added_by === me : true)));
+        if (t === "events") return err("permission denied");
+        const rows = new Set(visible(db, t).filter(match).filter((r) => (t === "ratings" || t === "event_interest" ? r.user_id === me : t === "dishes" ? r.added_by === me : true)));
         db[t] = db[t].filter((r) => !rows.has(r));
         if (t === "restaurants") { const ids = new Set([...rows].map((r) => r.id)); db.ratings = db.ratings.filter((x) => !ids.has(x.restaurant_id)); db.dishes = db.dishes.filter((x) => !ids.has(x.restaurant_id)); }
         save(db);
@@ -170,7 +183,7 @@
         },
         from: (t) => new Query(t),
         async rpc(name, args = {}) {
-          const db = load();
+          const db = loadFull();
           if (name !== "get_shared_list" && !uid()) return err("Please sign in first.");
           const res = rpcs[name](db, args); save(db); return res;
         },

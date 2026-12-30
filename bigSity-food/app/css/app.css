@@ -258,3 +258,25 @@ body.readonly .notes-card, body.readonly .visited-card, body.readonly .hint, bod
 button.brand { padding: 0; text-align: left; line-height: 1.2; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+
+/* ---------- Events tab ---------- */
+#eventsView { flex: 1; min-height: 0; overflow-y: auto; padding: 0 18px 30px; }
+.ev-filters { padding-left: 0; padding-right: 0; position: sticky; top: 0; background: var(--bg); z-index: 2; }
+.ev-sect { margin-top: 14px; }
+.ev-sect > h2 { font-size: 20px; }
+.ev-day { position: sticky; top: 52px; background: var(--bg); padding: 6px 0; z-index: 1; }
+.ev { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin-top: 10px; }
+.ev.compact { padding: 12px 14px; }
+.ev-label { font-size: 12.5px; font-weight: 700; letter-spacing: .02em; }
+.ev-title { font-family: var(--fh); font-weight: 700; font-size: 17px; line-height: 1.25; margin-top: 4px; }
+.ev-title-sm { font-weight: 700; font-size: 16px; }
+.ev-meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.ev-desc { font-size: 14px; line-height: 1.5; margin-top: 8px; }
+.ev-flags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.flag { font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+.flag.book { background: var(--accent); color: #fff; }
+.flag.splurge { background: var(--star); color: #2A211B; }
+.ev-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.ev-actions .chip { padding: 6px 11px; }
+.ev-marks { display: inline-flex; gap: 3px; }
+.ev-marks .who { width: 22px; height: 22px; font-size: 10px; }

@@ -3,6 +3,7 @@ import * as M from "./map.js";
 import { searchPlaces, fetchDetails } from "./places.js";
 import { openImport } from "./importer.js";
 import { runGate, showMessage } from "./gate.js";
+import { initEvents, renderEvents } from "./events.js";
 import {
   esc, stars, starInput, price, fmt, avg, I, toast, openSheet, heroStyle, initial,
   fmtDate, today, safeUrl, download, KINDS, kindOf,
@@ -421,6 +422,10 @@ function openSyncedSettings() {
          <button class="btn primary block" type="button" data-a="shareon">Turn on the friends' link</button>`;
     return `<form class="form" id="names"><label class="field"><span>Your name</span><input name="me" maxlength="40" value="${esc(p.me.name)}"></label>
         <button class="btn block">Save name</button></form>
+      <form class="form sect" id="calform"><label class="field"><span>Your calendar email</span>
+        <input name="cal" type="email" autocomplete="email" maxlength="200" value="${esc(p.me.calendarEmail || "")}" placeholder="The Google or Outlook address you use for your calendar"></label>
+        <p class="meta">When ${esc(p.pt.name)} adds an event to their calendar, you get invited at this address, so it lands on yours too.</p>
+        <button class="btn block">Save calendar email</button></form>
       <div class="sect"><h3>Shared with</h3>${partner}</div>
       <div class="sect"><h3>Share with friends</h3>${share}</div>
       <div class="sect"><h3>Import</h3><button class="btn block" data-a="gmaps">${I.upload} Import from Google Maps</button>
@@ -438,6 +443,12 @@ function openSyncedSettings() {
       const redraw = () => { body.innerHTML = draw(); };
       body.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (e.target.id === "calform") {
+          const cal = String(new FormData(e.target).get("cal")).trim();
+          if (cal && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cal)) return toast("That doesn't look like an email address");
+          await store.setCalendarEmail(cal);
+          return toast(cal ? "Calendar email saved" : "Calendar email removed");
+        }
         const name = String(new FormData(e.target).get("me")).trim();
         if (!name) return toast("Add your name");
         await store.setPeople({ me: { name } });
@@ -564,6 +575,7 @@ $("#seg").addEventListener("click", (e) => { const b = e.target.closest("[data-v
 // Tapping the app name goes "home": close anything open and show the map.
 $("#brandBtn").addEventListener("click", () => {
   document.querySelectorAll(".backdrop").forEach((b) => b.remove());
+  showTab("restaurants");
   if (S.detail) { S.detail = null; $("#detail").hidden = true; }
   M.cancelPick(); $("#pinBanner").hidden = true;
   setView("map");
@@ -586,7 +598,21 @@ $("#q").addEventListener("input", (e) => { S.q = e.target.value; renderAll(); })
 $("#sort").addEventListener("change", (e) => { S.sort = e.target.value; renderAll(); });
 $("#fab").addEventListener("click", openAdd);
 $("#settingsBtn").addEventListener("click", openSettings);
-$("#eventsTab").addEventListener("click", () => toast("Events are coming in Part 2"));
+// Bottom tabs: Restaurants / Events
+function showTab(t) {
+  const ev = t === "events";
+  $("#restaurantsTab").classList.toggle("on", !ev);
+  $("#eventsTab").classList.toggle("on", ev);
+  ["#seg", "#filters", "#main"].forEach((s) => { $(s).hidden = ev; });
+  $("#eventsView").hidden = !ev;
+  if (ev) renderEvents(); else setTimeout(M.invalidate, 0);
+}
+$("#restaurantsTab").addEventListener("click", () => showTab("restaurants"));
+$("#eventsTab").addEventListener("click", () => {
+  if (S.readOnly) return toast("Events are only in your own bigSity");
+  showTab("events");
+});
+initEvents();
 $("#pinCancel").addEventListener("click", () => { M.cancelPick(); $("#pinBanner").hidden = true; });
 $("#locateBtn").addEventListener("click", () => M.locate().catch(() => toast("Couldn't get your location")));
 
