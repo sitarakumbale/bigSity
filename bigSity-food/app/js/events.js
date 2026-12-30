@@ -27,6 +27,19 @@ function labelColor(ev) {
   return "#2a7a6f";
 }
 
+// Which filter group an event belongs to.
+export function groupOf(ev) {
+  if (ev.section === "learn") return "learn";
+  const c = `${ev.category}`.toUpperCase();
+  if (/MUSIC|JAZZ|CLASSICAL|CONCERT|OPERA|SYMPHON/.test(c)) return "music";
+  if (/COMEDY|STAND-?UP|IMPROV/.test(c)) return "comedy";
+  if (/FILM|MOVIE|SCREENING|CINEMA/.test(c)) return "film";
+  if (/BOOK|AUTHOR|READING|LITERA|POETRY/.test(c)) return "books";
+  return "more";
+}
+const GROUPS = [["all", "All"], ["learn", "🎓 Learn"], ["music", "🎵 Music"], ["comedy", "🎤 Comedy"], ["film", "🎬 Film"], ["books", "📚 Books"], ["more", "✨ More"], ["interested", "★"]];
+const BOOK_AHEAD_MAX = 2;
+
 function upcoming() {
   const evs = store.get().events || [];
   const today = dayKey(new Date().toISOString());
@@ -34,10 +47,10 @@ function upcoming() {
   // "This week": things in the next ~2 weeks (book-ahead picks further out only appear in Book ahead).
   const soonLimit = Date.now() + 15 * 86400000;
   let week = evs.filter((e) => new Date(e.startsAt).getTime() <= soonLimit);
-  if (E.filter === "learn") week = week.filter((e) => e.section === "learn");
-  if (E.filter === "goout") week = week.filter((e) => e.section === "goout");
   if (E.filter === "interested") week = evs.filter((e) => e.interested.me || e.interested.pt);
-  return { ahead: ahead.sort((a, b) => a.bookBy.localeCompare(b.bookBy)), week };
+  else if (E.filter !== "all") week = week.filter((e) => groupOf(e) === E.filter);
+  // Book ahead: the 2 most urgent (soonest book-by date).
+  return { ahead: ahead.sort((a, b) => a.bookBy.localeCompare(b.bookBy)).slice(0, BOOK_AHEAD_MAX), week };
 }
 
 const who = (k) => `<span class="who ${k}" title="${esc(nameOf(k))} is interested">${esc(initial(nameOf(k)))}</span>`;
@@ -73,13 +86,16 @@ export function renderEvents() {
     root.innerHTML = `<div class="empty">Events are part of your signed-in bigSity.</div>`;
     return;
   }
-  const chips = [["all", "All"], ["learn", "🎓 Learn"], ["goout", "🎉 Go out"], ["interested", "★ Interested"]]
-    .map(([k, l]) => `<button class="chip ${E.filter === k ? "on" : ""}" data-ef="${k}">${l}</button>`).join("");
+  const chips = GROUPS
+    .map(([k, l]) => `<button class="chip ${E.filter === k ? "on" : ""}" data-ef="${k}" ${k === "interested" ? 'aria-label="Interested"' : ""}>${l}</button>`).join("");
   let body = "";
   if (st.eventsError) {
     body = `<div class="empty">${esc(st.eventsError)}</div>`;
   } else {
-    const { ahead, week } = upcoming();
+    const { ahead, week: all } = upcoming();
+    // Events already shown in Book ahead aren't repeated in the day-by-day list.
+    const shown = new Set(E.filter === "all" ? ahead.map((e) => e.id) : []);
+    const week = all.filter((e) => !shown.has(e.id));
     if (E.filter === "all" && ahead.length) {
       body += `<section class="ev-sect"><h2 class="h">Book ahead</h2><p class="meta">Things that sell out: worth booking early.</p>${ahead.map((e) => card(e, { compact: true })).join("")}</section>`;
     }
@@ -94,7 +110,7 @@ export function renderEvents() {
         `<section class="ev-sect"><h2 class="h ev-day">${esc(dayLabel(list[0].startsAt))}</h2>${list.map((e) => card(e)).join("")}</section>`).join("");
     } else if (!ahead.length || E.filter !== "all") {
       body += `<div class="empty">${E.filter === "interested" ? "Nothing marked yet. Tap ☆ Interested on anything that catches your eye." :
-        "No events yet. The weekly search runs Tuesday mornings and fills this in."}</div>`;
+        E.filter === "all" ? "No events yet. The weekly search runs Tuesday mornings and fills this in." : "Nothing in this group this week."}</div>`;
     }
   }
   root.innerHTML = `<div class="filters ev-filters">${chips}</div><div class="ev-list">${body}</div>`;

@@ -4,6 +4,26 @@ You are compiling the weekly events list for **Sitara and Henri**, who live in C
 
 Work carefully and honestly: every event must be real, correctly dated, and have a working link to its own page. A shorter accurate list beats a padded one.
 
+## Budget: read this first
+
+Finish in about **15–20 minutes**. Hard limits for the whole run:
+- **At most 45 web searches and 45 page fetches** in total. Keep a running count. When you reach either limit, stop researching and go straight to writing and uploading what you have.
+- **Never open more than 2 pages for one event.** If a detail is still missing, use what the listing says or drop the event.
+- **Never retry a source more than once.** If a page fails, is blocked or is empty, note it and move on.
+- Don't fetch `.edu` pages at all (they're blocked). Use search results for Harvard, MIT, Tufts and other university calendars.
+- Don't fetch ticket sites (Ticketmaster, AXS, Tixr, TicketWeb, Eventbrite checkout); they block automated reading. You can still use their links as an event's link when you found them in search results or on a venue page.
+- **Search fresh every run.** Don't reuse event files from earlier runs (old weeks or partial runs), even for the same week: listings change. The only file you write is this week's `week-<date>.json`.
+- **Do the research yourself, one step at a time.** Don't start helper agents or parallel sub-tasks: they make the run far slower and the budget impossible to track.
+
+Work in this order:
+1. **Gather** (most of the budget): fetch each *listing* page once (a venue's calendar, a "this week" roundup, a library calendar) and pull out every candidate in the target week from that one page: title, date, time, venue, price and link. Search-result snippets often include the date, time and link already, so use them.
+2. **Save as you go:** after each source, add the keepers to the results file (rewrite the whole JSON list each time), so a cut-off run still has something to upload.
+3. **Fill gaps** (small part of the budget): only for strong picks that are missing a time, price or direct link.
+4. **Book ahead** (at most 6 searches): pick the **2 best** must-book things in the next 6 months.
+5. **Write and upload** (see section 6), even if you have fewer events than the target.
+
+**Links:** best is the event's own page or ticket page. If a venue lists all its shows on one calendar page with no separate event pages, that calendar page is fine as the link. Never use a generic homepage or a search-results page.
+
 ---
 
 ## 0. Paths (Windows)
@@ -28,7 +48,7 @@ Both share these interests.
 global health, development economics, public policy, nutrition, WASH/water, maternal/newborn/child health (MNCH), inequality, gender/feminist thought, AI and tech policy, environment/climate, governance/institutions, infectious disease. Include a talk only if the *topic* fits, not because the institution is famous.
 
 **Go out** (culture and fun):
-Lectures on Tap and other talks-in-bars, comedy, concerts and music performances of every kind (instrumental, vocal, jazz, classical, indie, folk), theatre (musicals, drama, other performances), relevant Cambridge Public Library events, fairs, markets and local pop-ups, author talks and readings, big new movie releases, indie/repertory films and special screenings (Q&As, premieres, festivals, 35mm/70mm).
+Lectures on Tap and other talks-in-bars, comedy, concerts and music performances of every kind (instrumental, vocal, jazz, classical, indie, folk), theatre (musicals, drama, other performances), relevant Cambridge Public Library events, fairs, markets and local pop-ups, author talks and readings, special film screenings (see the Film rule below).
 
 ## 3. Rules
 
@@ -38,33 +58,50 @@ Lectures on Tap and other talks-in-bars, comedy, concerts and music performances
 - **Where:** prefer Union, Inman, Harvard, Central, Davis and Porter Squares (Cambridge/Somerville). Boston proper only if within about **3 miles of Central Square** (e.g. Back Bay, South End, Fenway, downtown, Seaport, North End, Allston/Brighton). Skip anything farther.
 - **In person only.** No virtual or online events.
 - **Price:** under **$50** per person. Over $50 only for a genuinely hot event they should seriously consider (a major tour, a famous act, a sold-out-elsewhere show). Mark those `"splurge": true` with a one-line `splurge_reason`.
-- **Links:** every event needs a direct link to its own event, ticket or registration page (not just a calendar homepage). If you can't find one, drop the event.
-- **No duplicates.** **No guessing** dates, times or prices: if a time is unknown, use the venue's usual start time only if the listing says so; otherwise drop it.
+- **Links:** every event needs a link where they can see it and get tickets: its own event or ticket page, or the venue's calendar page if that's where the venue lists it (see the Budget section). No homepages or search pages. If you can't find one, drop the event.
+- **No duplicates.** **No guessing** dates, times or prices. If a listing only gives the doors time, use that as `starts_at` and say "Doors 7pm" (or similar) in the description. If the price isn't shown, put "See tickets" in `price_text` and leave `price_max` null.
 - **Thin weeks:** university seminars go quiet during exams, reading periods, holidays and summer. Don't pad Learn with unrelated things. Fewer is fine.
-- **Volume:** aim for about **10–15 Learn** and **15–25 Go out** in the target week, plus Book-ahead picks.
+- **Volume: keep it curated, about 15 events in the target week in total.** These are maximums, not quotas; pick only the best:
 
-## 4. Where to look
+  | Group | Max per week | `category` to use |
+  |---|---|---|
+  | Learn | 5 | a topic label, e.g. `GLOBAL HEALTH`, `DEVELOPMENT ECONOMICS`, `AI + POLICY` |
+  | Music | 4 | `MUSIC` |
+  | Comedy | 2 | `COMEDY` |
+  | Film | 2 | `FILM` |
+  | Books | 2 | `BOOKS` |
+  | More (theatre, Lectures on Tap, fairs and pop-ups, food, art) | 3 | `THEATRE`, `LECTURES ON TAP`, `FAIRS & POP-UPS`, `FOOD & DRINK` or `ART` |
+  | Book ahead (later dates, with `book_by`) | **2** | whichever of the above fits |
 
-Use **WebSearch** for everything. Use **WebFetch** where it works. Note that WebFetch is usually blocked for Harvard, MIT and most `.edu` sites, so use search results for those. If a browser tool is available, you may use it for calendar pages that only render with JavaScript (e.g. The Boston Calendar), but don't depend on it. If it isn't available, carry on with search.
+  For Go out events, use exactly one of the `category` values above (the app sorts them into Music / Comedy / Film / Books / More). Prefer variety across days and neighborhoods over several similar picks.
+- **Film:** only special screenings worth leaving the house for: 35mm/70mm prints, director or cast Q&As, premieres, festivals, and anniversary or cult-classic events. Add a big new release only if it's a genuine event film (major and widely anticipated). Skip routine repertory showings. **At most 2 a week.**
 
-**Learn: priority sources**
-1. Harvard Chan School of Public Health events (top priority): `hsph.harvard.edu/events`
-2. Development economics: Harvard economics development seminars, the Harvard–MIT Seminar in Economic Development (WCFIA), MIT economics events
-3. Also: Harvard Kennedy School events, Harvard Global Health Institute, Radcliffe Institute, Berkman Klein Center (cyber.harvard.edu), Belfer Center (check whether it's open to the public), WGS at Harvard, Tufts, Harvard Medical School grand rounds (if open), MIT Center for International Studies, and the Boston area in general.
+## 4. Where to look (in this order)
 
-Search phrases to adapt: "Harvard Chan seminar <dates>", "Harvard development economics seminar <dates>", "MIT economics seminar <dates>", "Harvard Kennedy School events <dates>", "Boston global health seminar <dates>", "Tufts seminar <dates>".
+Use **WebSearch** and **WebFetch**. If a browser tool happens to be available you may use it for JavaScript-only calendars (like The Boston Calendar), but don't depend on it.
 
-**Go out: check these venues every week**
-The Sinclair, The Rockwell, The Middle East (all rooms), Somerville Theatre, Crystal Ballroom, Club Passim, City Winery Boston, Lectures on Tap, Cambridge Public Library, Brighton Music Hall, Lizard Lounge, ImprovBoston, The Comedy Studio, A.R.T. (American Repertory Theater), Central Square Theater, Sanders Theatre, Jordan Hall.
+**A. Roundups first** (each one can cover many events in one fetch):
+1. The Boston Calendar (thebostoncalendar.com): fetch the plain events page, or search "site:thebostoncalendar.com <date>" if it only renders with JavaScript.
+2. Search "things to do Cambridge Somerville this weekend <dates>" and "Boston events this week <dates>", and use one or two good roundups (Boston Globe, WBUR ARTery, Cambridge Day, Arts Boston, Somerville Arts Council).
 
-**Go out: also**
-- Films: Brattle Theatre, Coolidge Corner Theatre, Harvard Film Archive, Somerville Theatre (specials), plus the week's big wide releases (where they're showing nearby: Somerville Theatre, AMC Assembly Row, AMC Boston Common).
-- Books: author talks and readings at Harvard Book Store, Porter Square Books, Brookline Booksmith, Cambridge Public Library.
-- Listings: The Boston Calendar, Arts Boston, Boston Globe and WBUR ARTery "things to do", Cambridge Day, Somerville events calendar, Eventbrite (Cambridge/Somerville).
-- Searches: "comedy Cambridge Somerville <dates>", "concerts Cambridge Somerville <dates>", "theatre Cambridge <dates>", "Lectures on Tap Boston <dates>", "fair OR market OR pop-up Cambridge Somerville <dates>", "author talk Cambridge <dates>", "film screening Cambridge <dates>".
+**B. Venue calendars** (fetch each calendar page once; if it fails, try one search like "<venue> calendar <month year>"):
+- Music: The Sinclair, Crystal Ballroom and Somerville Theatre, The Middle East (all rooms), Club Passim, City Winery Boston, Lizard Lounge, The Lilypad (Inman Sq jazz), Brighton Music Hall, The Rockwell, Arts at the Armory (Somerville).
+- Comedy: ImprovBoston, The Comedy Studio, The Rockwell.
+- Theatre: A.R.T. (American Repertory Theater), Central Square Theater.
+- Classical: Sanders Theatre and Jordan Hall (search only; their sites are .edu).
+- Talks in bars: Lectures on Tap (search "Lectures on Tap Boston <month>").
+- Library: Cambridge Public Library events calendar.
+- Films (special screenings only; see the Film rule): Brattle Theatre, Harvard Film Archive (search only, .edu), Somerville Theatre. Search "most anticipated movies <month year>" only to check whether a genuine event film opens this week.
+- Books: Harvard Book Store, Porter Square Books and Brookline Booksmith event pages.
 
-**Book ahead (next 6 months)**
-Look for things that sell out or need tickets well in advance: big concerts at the venues above (and major ones at nearby larger venues like the Orpheum, House of Blues or Roadrunner, if they pass the "hot event" bar), much-anticipated A.R.T. and Huntington productions, big-name comedians, popular festivals. For each, find the date and, if possible, when tickets go on sale or by when to book. Only include genuinely in-demand things, about **3–8** a week, and don't repeat the same pick every week unless something changed (like tickets just went on sale).
+**C. Learn** (search only, no `.edu` fetches; about 8–10 searches total):
+- Harvard Chan School of Public Health is the top priority: "Harvard Chan seminar <dates>", "HSPH events <month year>".
+- Development economics: "Harvard development economics seminar <dates>", "MIT economics seminar <dates>", "Harvard MIT seminar in economic development <month year>".
+- Then: Harvard Kennedy School, Harvard Global Health Institute, Radcliffe Institute, Berkman Klein Center, Belfer Center (check it's open to the public), Tufts, MIT Center for International Studies.
+- **Public talks also count as Learn** when the topic fits: WBUR CitySpace, MIT Museum, Harvard Museum of Natural History lectures, Cambridge Forum, Harvard Book Store and Porter Square Books non-fiction talks (public health, economics, policy, AI, climate, gender), Boston Public Library (Copley) lectures, Radcliffe public events. Check these especially in exam, holiday and summer weeks.
+- If university calendars are quiet (exam or holiday weeks), say so in the summary rather than padding with off-topic talks.
+
+**D. Book ahead** (at most 6 searches): "on sale" or "tickets" + the big venues (The Sinclair, Crystal Ballroom, Orpheum, House of Blues, Roadrunner, Wilbur, A.R.T., Huntington) for the next 6 months. Choose **only the 2 most in-demand**, ideally ones going on sale soon or likely to sell out. Don't repeat last week's picks unless something changed.
 
 ## 5. Output format
 
@@ -74,7 +111,7 @@ Write **one JSON file**: a list of event objects. Use exactly these fields:
 [
   {
     "section": "learn",                 // "learn" or "goout"
-    "category": "GLOBAL HEALTH",        // short ALL-CAPS label you choose
+    "category": "GLOBAL HEALTH",        // Learn: topic label. Go out: MUSIC, COMEDY, FILM, BOOKS, THEATRE, LECTURES ON TAP, FAIRS & POP-UPS, FOOD & DRINK or ART
     "emoji": "🌍",                       // one emoji for the category
     "title": "Event title",
     "starts_at": "2027-01-09T19:30:00-05:00",   // ISO 8601 WITH Boston offset (-05:00 winter, -04:00 summer)
@@ -96,10 +133,11 @@ Write **one JSON file**: a list of event objects. Use exactly these fields:
 
 - Target-week events: dates within Saturday–Friday. `book_by` only if it likely sells out.
 - Book-ahead events: dates later in the 6-month horizon, with `book_by` set (the on-sale date or a sensible "book by" date).
-- The file must be valid JSON (no comments).
+- The file must be valid JSON (no comments), saved as UTF-8.
 
 ## 6. Upload and report
 
-1. Run the upload command above. It checks the file, drops anything invalid (and says why), and uploads the rest into the app.
-2. If it reports a problem, fix the JSON and run it again.
-3. Finish with a short summary: the target week, how many Learn / Go out / Book-ahead events were uploaded, anything you dropped and why, and any sources that were unreachable.
+1. Make sure the results file is valid JSON (no comments), then run the upload command from section 0. The script checks the file, drops anything invalid (and says why), and uploads the rest. Each upload **replaces** that week's list (events either of them starred are kept), so upload the complete list for the week, not just additions.
+2. If it reports a problem, fix the JSON and run it once more.
+3. If you ran out of budget, upload what you have anyway. Some events are better than none.
+4. Finish with a short summary: the target week; how many Learn / Go out / Book-ahead events were uploaded; your search and fetch counts; anything you dropped and why; sources that were unreachable or quiet.

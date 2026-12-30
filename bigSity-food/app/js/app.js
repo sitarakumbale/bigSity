@@ -630,6 +630,38 @@ M.init($("#map"), {
 
 store.onError((msg) => toast(msg));
 
+// ---------- "Install bigSity" prompt ----------
+// Android Chrome: a real Install button. iPhone: Apple doesn't allow install popups, so show how.
+const INSTALL_KEY = "bigsity:install-dismissed";
+const installed = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const dismissedRecently = () => Date.now() - Number(localStorage.getItem(INSTALL_KEY) || 0) < 30 * 86400000;
+let deferredInstall = null;
+function showInstallBar(html) {
+  if (installed() || dismissedRecently() || S.readOnly) return;
+  const bar = $("#installBar");
+  bar.innerHTML = `<span class="grow">${html}</span><button class="iconbtn" data-install="close" aria-label="Dismiss">${I.x}</button>`;
+  bar.hidden = false;
+}
+$("#installBar").addEventListener("click", async (e) => {
+  const act = e.target.closest("[data-install]")?.dataset.install;
+  if (act === "go" && deferredInstall) {
+    deferredInstall.prompt();
+    const { outcome } = await deferredInstall.userChoice;
+    deferredInstall = null;
+    if (outcome === "accepted") $("#installBar").hidden = true;
+  }
+  if (act === "close") { localStorage.setItem(INSTALL_KEY, String(Date.now())); $("#installBar").hidden = true; }
+});
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstall = e;
+  showInstallBar(`<b>Install bigSity</b> on your home screen. <button class="btn small primary" data-install="go">Install</button>`);
+});
+window.addEventListener("appinstalled", () => { $("#installBar").hidden = true; });
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (isIOS) setTimeout(() => showInstallBar(`<b>Install bigSity:</b> tap <b>Share</b> <span class="ios-share" aria-hidden="true">${I.share}</span> then <b>Add to Home Screen</b>.`), 1500);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
 // ---------- start up ----------
 async function boot() {
   const shareToken = new URLSearchParams(location.search).get("share");

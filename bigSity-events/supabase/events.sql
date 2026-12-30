@@ -111,6 +111,14 @@ begin
     price_max = excluded.price_max, description = excluded.description, book_by = excluded.book_by,
     splurge = excluded.splurge, splurge_reason = excluded.splurge_reason, updated_at = now();
   get diagnostics n = row_count;
+
+  -- Each upload is the complete list for that week: drop this week's events that aren't in it,
+  -- unless someone starred them as Interested.
+  delete from events ev
+   where ev.household_id = hid and ev.week_start = p_week
+     and not exists (select 1 from jsonb_to_recordset(p_events) as k(url text, starts_at timestamptz)
+                      where k.url = ev.url and k.starts_at = ev.starts_at)
+     and not exists (select 1 from event_interest i where i.event_id = ev.id);
   return n;
 end $$;
 

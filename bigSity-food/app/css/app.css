@@ -280,3 +280,9 @@ button.brand { padding: 0; text-align: left; line-height: 1.2; }
 .ev-actions .chip { padding: 6px 11px; }
 .ev-marks { display: inline-flex; gap: 3px; }
 .ev-marks .who { width: 22px; height: 22px; font-size: 10px; }
+
+/* install prompt */
+.install-bar { display: flex; align-items: center; gap: 10px; margin: 0 18px 10px; padding: 10px 10px 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; font-size: 13.5px; line-height: 1.4; flex: none; }
+.install-bar .btn.small { padding: 6px 12px; margin-left: 6px; }
+.install-bar .iconbtn { width: 30px; height: 30px; flex: none; }
+.ios-share svg { width: 15px; height: 15px; vertical-align: -2px; color: #2F7DE1; }
