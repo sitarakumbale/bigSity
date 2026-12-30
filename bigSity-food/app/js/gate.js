@@ -46,7 +46,7 @@ function signIn(next) {
   const draw = () => {
     const el = show(`
       <h1 class="h">${creating ? "Create your account" : "Sign in"}</h1>
-      <p class="meta">${creating ? "One account each for you and your partner. You'll stay signed in on this phone." : "Welcome back."}</p>
+      <p class="meta">${creating ? "One account each for Sitara and Henri. You'll stay signed in on this phone." : "Welcome back."}</p>
       <form class="form" id="auth">
         <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
         <label class="field"><span>Password</span><input name="pw" type="password" minlength="6" required
@@ -77,7 +77,7 @@ function signIn(next) {
 function askName(next) {
   const el = show(`
     <h1 class="h">Welcome!</h1>
-    <p class="meta">You'll share one list with your partner: everywhere you've been and everywhere you want to go.</p>
+    <p class="meta">bigSity is one shared list for Sitara and Henri: everywhere you've been and everywhere you want to go.</p>
     <form class="form" id="who">
       <label class="field"><span>Your first name</span><input name="name" maxlength="40" required autocomplete="given-name" enterkeyhint="go"></label>
       <p class="gate-error" hidden></p>
@@ -101,7 +101,7 @@ function offerMove() {
     const el = show(`
       <h1 class="h">Bring your saved places?</h1>
       <p class="meta">This device has <b>${local.length}</b> place${local.length === 1 ? "" : "s"} saved from before you signed in. Add ${local.length === 1 ? "it" : "them"} to your shared list?</p>
-      <p class="meta">Your own ratings and all dishes come along. Ratings saved for your partner on this device don't, since they'll add their own.</p>
+      <p class="meta">Your own ratings and all dishes come along. Ratings saved for the other person on this device don't, since they'll add their own.</p>
       <p class="gate-error" hidden></p>
       <button class="btn primary block" id="move">Add them</button>
       <button class="btn block" id="skip">Not now</button>`);

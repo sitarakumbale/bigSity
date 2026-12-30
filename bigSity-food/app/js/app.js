@@ -11,7 +11,7 @@ import {
 const S = { view: "map", status: "all", cuisines: new Set(), prices: new Set(), q: "", sort: "top", selected: null, detail: null };
 const $ = (s) => document.querySelector(s);
 const byId = (id) => store.get().restaurants.find((r) => r.id === id);
-const nameOf = (k) => store.get().people[k]?.name || (k === "me" ? "Me" : "Partner");
+const nameOf = (k) => store.get().people[k]?.name || (k === "me" ? "Me" : "Henri");
 const ini = (k) => initial(nameOf(k));
 const COMMON_CUISINES = ["American", "Bakery", "Bar", "Brunch", "Café", "Chinese", "Ethiopian", "French", "Greek", "Indian", "Italian", "Japanese", "Korean", "Lebanese", "Mediterranean", "Mexican", "Middle Eastern", "Pizza", "Ramen", "Seafood", "Spanish", "Sushi", "Thai", "Turkish", "Vietnamese"];
 
@@ -410,7 +410,7 @@ function openSyncedSettings() {
     const appLink = `${location.origin}${location.pathname}`;
     const partner = p.pt.joined
       ? `<p class="meta">Sharing this list with <b>${esc(p.pt.name)}</b>.</p>`
-      : `<p class="meta">Your partner hasn't joined yet. Send them the app link. When they create an account, they're added to your list automatically.</p>
+      : `<p class="meta">Henri hasn't joined yet. Send him the app link. When he creates an account, he's added to your list automatically.</p>
          <div class="codebox"><span class="link-text">${esc(appLink)}</span><button class="btn small" type="button" data-a="copyapp">Copy</button></div>`;
     const share = h.shareEnabled
       ? `<p class="meta">Anyone with this link can see your places, ratings and dishes (not your notes). They can't change anything.</p>
@@ -421,7 +421,7 @@ function openSyncedSettings() {
          <button class="btn primary block" type="button" data-a="shareon">Turn on the friends' link</button>`;
     return `<form class="form" id="names"><label class="field"><span>Your name</span><input name="me" maxlength="40" value="${esc(p.me.name)}"></label>
         <button class="btn block">Save name</button></form>
-      <div class="sect"><h3>Your partner</h3>${partner}</div>
+      <div class="sect"><h3>Shared with</h3>${partner}</div>
       <div class="sect"><h3>Share with friends</h3>${share}</div>
       <div class="sect"><h3>Import</h3><button class="btn block" data-a="gmaps">${I.upload} Import from Google Maps</button>
         <label class="btn block">${I.upload} Add places from a backup file<input type="file" accept=".json,application/json" hidden data-a="restore"></label></div>
@@ -504,7 +504,7 @@ function openSettings() {
     title: "Settings",
     body: `<form class="form" id="names"><div class="row gap">
         <label class="field grow"><span>Your name</span><input name="me" maxlength="24" value="${esc(p.me.name)}"></label>
-        <label class="field grow"><span>Partner's name</span><input name="pt" maxlength="24" value="${esc(p.pt.name)}"></label></div>
+        <label class="field grow"><span>Henri's name</span><input name="pt" maxlength="24" value="${esc(p.pt.name)}"></label></div>
         <button class="btn block">Save names</button></form>
       <div class="sect"><h3>Whose device is this?</h3>
         <p class="meta">Until we add sign-in, this decides whose ratings and dishes you're adding. Set it once on each phone.</p>
@@ -520,7 +520,7 @@ function openSettings() {
       root.querySelector("#names").onsubmit = async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
-        await store.setPeople({ me: { name: String(fd.get("me")).trim() || "Me" }, pt: { name: String(fd.get("pt")).trim() || "Partner" } });
+        await store.setPeople({ me: { name: String(fd.get("me")).trim() || "Me" }, pt: { name: String(fd.get("pt")).trim() || "Henri" } });
         toast("Names saved");
         root.querySelectorAll("#owner button").forEach((b) => (b.textContent = nameOf(b.dataset.k)));
       };

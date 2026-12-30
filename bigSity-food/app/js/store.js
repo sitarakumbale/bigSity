@@ -18,7 +18,7 @@ for (const [oldKey, newKey] of [["ourtable:v1", KEY], ["ourtable:me", ME_KEY]]) 
   localStorage.removeItem(oldKey);
 }
 
-const blank = () => ({ version: 1, people: { me: { name: "Me" }, pt: { name: "Partner" } }, restaurants: [] });
+const blank = () => ({ version: 1, people: { me: { name: "Me" }, pt: { name: "Henri" } }, restaurants: [] });
 const now = () => new Date().toISOString();
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
@@ -102,7 +102,7 @@ async function loadAll() {
   const me = mem.find((m) => m.user_id === myId), pt = mem.find((m) => m.user_id !== myId);
   state = {
     version: 1,
-    people: { me: { name: me?.display_name || "Me" }, pt: { name: pt?.display_name || "Partner", joined: Boolean(pt) } },
+    people: { me: { name: me?.display_name || "Me" }, pt: { name: pt?.display_name || "Henri", joined: Boolean(pt) } },
     restaurants: rows.map(toApp),
   };
   emit();
