@@ -58,6 +58,12 @@ function renderFilters() {
     (any ? `<button class="chip ghost" data-f="clear">Clear</button>` : "");
 }
 
+// Newest photo for tiles; the letter shows until there is one.
+const cover = (r) => r.photos?.find((p) => p.thumbUrl || p.url);
+const coverImg = (r, big = false) => {
+  const p = cover(r);
+  return p ? `<img class="ph" src="${esc(big ? p.url || p.thumbUrl : p.thumbUrl || p.url)}" alt="" loading="lazy" decoding="async">` : "";
+};
 const metaLine = (r) => [r.cuisine && esc(r.cuisine), price(r.price), r.hood && esc(r.hood)].filter(Boolean).join(" · ");
 const ratingRow = (r) => `<div class="rrow">${["me", "pt"].map((k) =>
   `<span class="who ${k}">${esc(ini(k))}</span>${stars(r.ratings[k], 12)}<span class="rnum">${fmt(r.ratings[k])}</span>`).join('<span class="sp"></span>')}</div>`;
@@ -69,7 +75,7 @@ function renderCard() {
   if (!r) { el.hidden = true; return; }
   el.hidden = false;
   el.innerHTML = `<button class="card-in" data-open="${r.id}">
-    <span class="thumb h" style="${heroStyle(r)}">${esc(initial(r.name))}</span>
+    <span class="thumb h ${cover(r) ? "has-photo" : ""}" style="${heroStyle(r)}">${coverImg(r) || esc(initial(r.name))}</span>
     <span class="ci"><span class="h nm">${esc(r.name)}</span><span class="meta">${metaLine(r) || "&nbsp;"}</span>
       ${r.status === "been" ? ratingRow(r) : `<span class="rrow"><span class="pill want">${I.mark} Want to go</span></span>`}</span>
     <span class="chev">${I.back}</span></button>`;
@@ -78,7 +84,7 @@ function renderCard() {
 function tile(r) {
   const a = avg(r);
   return `<button class="tile" data-open="${r.id}">
-    <span class="hero" style="${heroStyle(r)}"><span class="big h">${esc(initial(r.name))}</span>
+    <span class="hero ${cover(r) ? "has-photo" : ""}" style="${heroStyle(r)}">${coverImg(r) || `<span class="big h">${esc(initial(r.name))}</span>`}
       ${r.status === "want" ? `<span class="badge">${I.mark} Want to go</span>` : ""}
       <span class="cz">${KINDS[kindOf(r)].icon}${esc(r.cuisine || KINDS[kindOf(r)].short)}</span></span>
     <span class="body"><span class="nm h">${esc(r.name)}</span>
@@ -99,6 +105,7 @@ function renderList(list) {
 // ---------- detail ----------
 function openDetail(id) {
   S.detail = id;
+  S.photo = null;
   S.selected = id;
   $("#detail").hidden = false;
   $("#detail").scrollTop = 0;
@@ -112,11 +119,19 @@ function renderDetail() {
   const me = S.readOnly ? null : store.me(); // view-only: nobody's rating is editable
   const a = avg(r);
   const dishLabel = r.status === "been" ? "Dishes we liked" : "Dishes to try";
+  const photos = (r.photos || []).filter((p) => p.url || p.thumbUrl);
+  const shown = photos.find((p) => p.id === S.photo) || photos[0];
+  const canAdd = store.mode === "remote";
   $("#detail").innerHTML = `<div class="dwrap">
-    <div class="dhero" style="${heroStyle(r)}"><span class="big h">${esc(initial(r.name))}</span>
+    <div class="dhero ${shown ? "has-photo" : ""}" style="${heroStyle(r)}">${shown
+      ? `<button class="phbtn" data-act="viewphoto" data-photo="${esc(shown.id)}" aria-label="See photo bigger"><img class="ph" src="${esc(shown.url || shown.thumbUrl)}" alt="Photo of ${esc(r.name)}"></button>
+         <span class="credit">Photo by ${esc(nameOf(shown.by))}</span>`
+      : `<span class="big h">${esc(initial(r.name))}</span>`}
+      ${canAdd ? `<label class="addph ${S.uploading ? "busy" : ""}">${I.camera}<span>${S.uploading ? "Adding…" : "Add photo"}</span><input type="file" accept="image/*" data-photo-input hidden ${S.uploading ? "disabled" : ""}></label>` : ""}
       <div class="dtop"><button class="iconbtn" data-act="back" aria-label="Back">${I.back}</button>
         <span class="row gap"><button class="iconbtn" data-act="edit" aria-label="Edit details">${I.edit}</button><button class="iconbtn" data-act="map" aria-label="Show on map">${I.pin}</button></span></div></div>
     <div class="dbody">
+      ${photos.length > 1 ? `<div class="pstrip">${photos.map((p) => `<button class="pt ${p === shown ? "on" : ""}" data-pick-photo="${esc(p.id)}" aria-label="Photo by ${esc(nameOf(p.by))}"><img src="${esc(p.thumbUrl || p.url)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
       <h1 class="dname h">${esc(r.name)}</h1>
       <div class="tags"><span class="chip kind">${KINDS[kindOf(r)].icon}${KINDS[kindOf(r)].label}</span>${r.cuisine && r.cuisine !== KINDS[kindOf(r)].short ? `<span class="chip">${esc(r.cuisine)}</span>` : ""}${r.price ? `<span class="chip">${price(r.price)}</span>` : ""}${r.hood ? `<span class="chip">${esc(r.hood)}</span>` : ""}
         <span class="chip"><i class="dot ${r.status}"></i>${r.status === "been" ? "Been" + (r.visited ? " · " + fmtDate(r.visited) : "") : "Want to go"}</span></div>
@@ -160,6 +175,10 @@ $("#detail").addEventListener("click", async (e) => {
   if (other) return toast(`Only ${nameOf(other.dataset.rater)} can change their rating.`);
   const dd = e.target.closest("[data-del-dish]");
   if (dd) return store.removeDish(r.id, dd.dataset.delDish);
+  const pick = e.target.closest("[data-pick-photo]");
+  if (pick) { S.photo = pick.dataset.pickPhoto; return renderDetail(); }
+  const vp = e.target.closest("[data-act=viewphoto]");
+  if (vp) return viewPhoto(r, vp.dataset.photo);
 
   switch (e.target.closest("[data-act]")?.dataset.act) {
     case "back": return closeDetail();
@@ -173,7 +192,7 @@ $("#detail").addEventListener("click", async (e) => {
       return toast("Nice! Now add your rating.");
     case "unwent": return store.update(r.id, { status: "want" });
     case "delete":
-      return confirmSheet(`Delete ${r.name}?`, "This removes it, its ratings and its dishes. This can't be undone.", "Delete", async () => {
+      return confirmSheet(`Delete ${r.name}?`, "This removes it, its ratings, dishes and photos. This can't be undone.", "Delete", async () => {
         await store.remove(r.id);
         S.selected = null;
         closeDetail();
@@ -191,10 +210,44 @@ $("#detail").addEventListener("submit", async (e) => {
   $("#detail [name=dish]")?.focus();
 });
 
-$("#detail").addEventListener("change", (e) => {
+$("#detail").addEventListener("change", async (e) => {
+  if (e.target.matches("[data-photo-input]")) {
+    const file = e.target.files?.[0], id = S.detail;
+    if (!file || S.uploading) return;
+    S.uploading = true; renderDetail();
+    try { await store.addPhoto(id, file); S.photo = null; toast("Photo added"); }
+    catch (err) { toast(err.message || "Couldn't add that photo."); }
+    finally { S.uploading = false; if (S.detail) renderDetail(); }
+    return;
+  }
   if (e.target.matches("[data-notes]")) store.update(S.detail, { notes: e.target.value });
   if (e.target.matches("[data-visited]")) store.update(S.detail, { visited: e.target.value || null });
 });
+
+// Full-screen photo, with delete for the person who added it.
+function viewPhoto(r, photoId) {
+  const p = r.photos.find((x) => x.id === photoId);
+  if (!p) return;
+  const box = document.createElement("div");
+  box.className = "lightbox";
+  const mine = !S.readOnly && p.by === "me";
+  box.innerHTML = `<img src="${esc(p.url || p.thumbUrl)}" alt="Photo of ${esc(r.name)}">
+    <div class="lbbar"><span>Photo by ${esc(nameOf(p.by))}${p.at ? " · " + esc(fmtDate(p.at.slice(0, 10))) : ""}</span>
+      ${mine ? `<button class="btn small danger" data-del>${I.trash} Delete</button>` : ""}<button class="btn small" data-close>Close</button></div>`;
+  const close = () => { box.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = (e) => e.key === "Escape" && close();
+  document.addEventListener("keydown", onKey);
+  box.addEventListener("click", (e) => {
+    if (e.target.closest("[data-del]")) {
+      close();
+      return confirmSheet("Delete this photo?", "It will be gone for both of you. This can't be undone.", "Delete", async () => {
+        await store.removePhoto(r.id, p.id); S.photo = null; toast("Photo deleted");
+      });
+    }
+    if (e.target.closest("[data-close]") || e.target === box) close();
+  });
+  document.body.appendChild(box);
+}
 
 function confirmSheet(title, text, okLabel, onOk) {
   openSheet({

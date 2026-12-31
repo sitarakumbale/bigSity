@@ -8,6 +8,7 @@
 
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 import { kindOf } from "./ui.js";
+import { preparePhoto } from "./photos.js";
 
 const KEY = "bigsity:v1";
 const ME_KEY = "bigsity:me";
@@ -82,7 +83,56 @@ function toApp(r) {
     ratings: { me: mine ? Number(mine.value) : null, pt: theirs ? Number(theirs.value) : null },
     dishes: (r.dishes || []).slice().sort((a, b) => a.created_at.localeCompare(b.created_at))
       .map((d) => ({ id: d.id, name: d.name, note: d.note, by: d.added_by === myId ? "me" : "pt", at: d.created_at })),
+    photos: [],
   };
+}
+
+// ---------- photos ----------
+// Files are private: the app asks Supabase for links that work for a week, and remembers them
+// so the browser can reuse its cached copy instead of downloading the photo again.
+const URL_KEY = "bigsity:photo-urls";
+const WEEK = 7 * 24 * 3600;
+let urlCache = {};
+try { urlCache = JSON.parse(localStorage.getItem(URL_KEY)) || {}; } catch { urlCache = {}; }
+const cachedUrl = (path) => { const c = urlCache[path]; return c && c.exp - Date.now() > 24 * 3600 * 1000 ? c.u : ""; };
+
+async function signPaths(paths) {
+  const need = [...new Set(paths.filter((p) => p && !cachedUrl(p)))];
+  if (!need.length) return false;
+  const { data, error } = await sb.storage.from("photos").createSignedUrls(need, WEEK);
+  if (error) { console.warn("photo links:", error.message); return false; }
+  const exp = Date.now() + WEEK * 1000;
+  for (const d of data || []) if (d.signedUrl && !d.error) urlCache[d.path] = { u: d.signedUrl, exp };
+  for (const [k, v] of Object.entries(urlCache)) if (v.exp < Date.now()) delete urlCache[k];
+  try { localStorage.setItem(URL_KEY, JSON.stringify(urlCache)); } catch { /* storage full: links still work this visit */ }
+  return true;
+}
+const withUrls = (ph) => ({ ...ph, url: cachedUrl(ph.path), thumbUrl: cachedUrl(ph.thumb) });
+function photoRow(p, byKey) {
+  return { id: p.id || p.path, path: p.path, thumb: p.thumb_path || p.thumb, by: byKey(p.added_by ?? p.by), at: p.created_at || p.at };
+}
+// Attach photos (newest first) to each place, then fetch any missing links and show them.
+async function attachPhotos(rows, byKey) {
+  const byPlace = new Map();
+  for (const p of rows) {
+    const list = byPlace.get(p.restaurant_id) || [];
+    list.push(photoRow(p, byKey));
+    byPlace.set(p.restaurant_id, list);
+  }
+  const apply = () => {
+    state = { ...state, restaurants: state.restaurants.map((r) => ({ ...r, photos: (byPlace.get(r.id) || []).map(withUrls) })) };
+    emit();
+  };
+  apply();
+  const all = [...byPlace.values()].flat();
+  if (await signPaths(all.flatMap((p) => [p.thumb, p.path]))) apply();
+}
+let photosReady = true;
+async function loadPhotos() {
+  const { data, error } = await sb.from("photos").select("*").order("created_at", { ascending: false });
+  if (error) { photosReady = false; console.warn("photos not set up yet:", error.message); return; }
+  photosReady = true;
+  await attachPhotos(data || [], (u) => (u === myId ? "me" : "pt"));
 }
 
 async function loadHousehold() {
@@ -106,12 +156,13 @@ async function loadAll() {
       me: { name: me?.display_name || "Me", calendarEmail: me?.calendar_email || "" },
       pt: { name: pt?.display_name || "Henri", joined: Boolean(pt), calendarEmail: pt?.calendar_email || "" },
     },
-    restaurants: rows.map(toApp),
+    // keep photos already on screen until the photo list reloads, so tiles don't flicker
+    restaurants: rows.map((row) => ({ ...toApp(row), photos: state.restaurants.find((x) => x.id === row.id)?.photos || [] })),
     events: state.events || [],
     eventsError: state.eventsError || "",
   };
   emit();
-  await loadEvents();
+  await Promise.all([loadPhotos().catch((e) => console.warn(e)), loadEvents()]);
 }
 
 // ---------- events (bigSity-events) ----------
@@ -152,7 +203,7 @@ function scheduleRefresh() {
 function startLive() {
   if (channel) return;
   channel = sb.channel("bigsity-live");
-  for (const table of ["restaurants", "ratings", "dishes", "members", "events", "event_interest"]) {
+  for (const table of ["restaurants", "ratings", "dishes", "photos", "members", "events", "event_interest"]) {
     channel.on("postgres_changes", { event: "*", schema: "public", table }, scheduleRefresh);
   }
   channel.subscribe();
@@ -218,8 +269,11 @@ export const store = {
           createdAt: r.created_at, osmId: null,
           ratings: { me: r.ratings?.[a?.id] ?? null, pt: r.ratings?.[b?.id] ?? null },
           dishes: (r.dishes || []).map((d, i) => ({ id: String(i), name: d.name, note: d.note, by: d.by === a?.id ? "me" : "pt" })),
+          photos: [],
         })),
       };
+      const shared = (data.restaurants || []).flatMap((r) => (r.photos || []).map((p) => ({ ...p, restaurant_id: r.id })));
+      attachPhotos(shared, (u) => (u === a?.id ? "me" : "pt")).catch((e) => console.warn(e));
       return "shared";
     }
     if (!configured) { mode = "local"; return "ready"; }
@@ -348,10 +402,48 @@ export const store = {
 
   async remove(id) {
     if (mode === "shared") readOnly();
+    const files = (state.restaurants.find((r) => r.id === id)?.photos || []).flatMap((p) => [p.path, p.thumb]);
     state = { ...state, restaurants: state.restaurants.filter((r) => r.id !== id) };
     if (mode === "local") return commitLocal();
     emit();
-    return guarded(async () => fail((await sb.from("restaurants").delete().eq("id", id)).error));
+    return guarded(async () => {
+      fail((await sb.from("restaurants").delete().eq("id", id)).error);
+      if (files.length) await sb.storage.from("photos").remove(files).catch(() => {});
+    });
+  },
+
+  // ----- photos -----
+  get photosAvailable() { return mode === "remote" && photosReady; },
+  async addPhoto(id, file) {
+    if (mode !== "remote") throw new Error(mode === "shared" ? "This is a view-only list." : "Photos need you to be signed in.");
+    if (!photosReady) throw new Error("Photos aren't set up in the database yet: run supabase/photos.sql in the Supabase SQL Editor.");
+    const { full, thumb } = await preparePhoto(file);
+    const base = `${household.id}/${id}/${newId()}`;
+    const path = `${base}.jpg`, thumbPath = `${base}-t.jpg`;
+    const bucket = sb.storage.from("photos");
+    const opts = { contentType: "image/jpeg", cacheControl: "31536000", upsert: false };
+    const up = await Promise.all([bucket.upload(path, full, opts), bucket.upload(thumbPath, thumb, opts)]);
+    const upErr = up.find((x) => x.error)?.error;
+    const { error } = upErr ? { error: upErr } : await sb.from("photos").insert({ restaurant_id: id, path, thumb_path: thumbPath });
+    if (error) {
+      await bucket.remove([path, thumbPath]).catch(() => {});
+      throw new Error(friendly(error));
+    }
+    // Show it straight away from the file in hand; the signed link comes with the next load.
+    const local = { id: path, path, thumb: thumbPath, by: "me", at: now(), url: URL.createObjectURL(full), thumbUrl: URL.createObjectURL(thumb) };
+    patchLocalState(id, { photos: [local, ...(state.restaurants.find((r) => r.id === id)?.photos || [])] });
+    loadPhotos().catch(() => {});
+  },
+  async removePhoto(id, photoId) {
+    if (mode !== "remote") readOnly();
+    const r = state.restaurants.find((x) => x.id === id);
+    const ph = r?.photos.find((p) => p.id === photoId);
+    if (!ph) return;
+    patchLocalState(id, { photos: r.photos.filter((p) => p.id !== photoId) });
+    return guarded(async () => {
+      fail((await sb.from("photos").delete().eq("path", ph.path)).error);
+      await sb.storage.from("photos").remove([ph.path, ph.thumb]).catch(() => {});
+    });
   },
 
   async addDish(id, { name, note }) {

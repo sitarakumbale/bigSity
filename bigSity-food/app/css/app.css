@@ -288,3 +288,26 @@ button.brand { padding: 0; text-align: left; line-height: 1.2; }
 .ios-share svg { width: 15px; height: 15px; vertical-align: -2px; color: #2F7DE1; }
 .flag.soon { background: #2a7a6f; color: #fff; }
 .results-head { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 14px 4px 2px; }
+
+/* ---------- photos ---------- */
+.ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.card-in .thumb { position: relative; overflow: hidden; }
+.tile .hero.has-photo .cz, .tile .hero.has-photo .badge { z-index: 1; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.dhero.has-photo { height: 250px; background: #2a211b !important; }
+.phbtn { position: absolute; inset: 0; padding: 0; border: 0; background: none; display: block; cursor: zoom-in; }
+.dtop { z-index: 2; }
+.credit { position: absolute; right: 10px; bottom: 10px; z-index: 2; font-size: 11px; font-weight: 600; color: #fff; background: rgba(0,0,0,.45); padding: 3px 9px; border-radius: 999px; }
+.addph { position: absolute; left: 14px; bottom: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; background: var(--surface); color: var(--text); padding: 7px 12px; border-radius: 999px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.addph svg { width: 16px; height: 16px; }
+.addph.busy { opacity: .7; cursor: progress; }
+.pstrip { display: flex; gap: 8px; overflow-x: auto; margin: -4px 0 14px; padding-bottom: 2px; }
+.pstrip .pt { flex: none; width: 58px; height: 58px; border-radius: 10px; overflow: hidden; padding: 0; border: 2px solid transparent; background: var(--chip); }
+.pstrip .pt.on { border-color: var(--text); }
+.pstrip .pt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lightbox { position: fixed; inset: 0; z-index: 3000; background: rgba(15,11,8,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: env(safe-area-inset-top) 0 0; animation: up .15s ease-out; }
+.lightbox img { max-width: 100%; max-height: calc(100% - 80px); object-fit: contain; }
+.lbbar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 8px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); color: #fff; font-size: 13px; }
+.lbbar span { flex: 1; opacity: .85; }
+.lbbar .btn svg { width: 14px; height: 14px; }
+.lbbar .btn:not(.danger) { color: var(--text); }
+body.readonly .addph { display: none !important; }

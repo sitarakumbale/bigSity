@@ -24,7 +24,7 @@ export const prettyCuisine = (c) =>
 export function heroStyle(r) {
   let h = 0;
   for (const ch of r.name || "") h = (h * 31 + ch.charCodeAt(0)) | 0;
-  const c = Math.abs(h) % 2 ? "var(--accent)" : "var(--accent2)";
+  const c = r.status === "want" ? "var(--accent2)" : "var(--accent)"; // green = want to go, red = been
   const a = 26 + (Math.abs(h >> 3) % 14);
   return `background:linear-gradient(135deg,color-mix(in srgb,${c} ${a}%,var(--surface)),color-mix(in srgb,${c} ${a + 32}%,var(--surface)))`;
 }
@@ -70,6 +70,7 @@ export const I = {
   locate: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'),
   download: svg('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'),
   upload: svg('<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>'),
+  camera: svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   trash: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
 };
 

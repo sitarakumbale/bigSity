@@ -22,6 +22,7 @@ Since this is a personal app, consider signing up with a personal email rather t
 3. Create the tables: open **SQL Editor** (left sidebar), then **New query**. Paste in the whole file
    `bigSity/bigSity-food/supabase/schema.sql`, then click **Run**. You should see "Success. No rows returned."
    Then run `bigSity/bigSity-food/supabase/one-list.sql` the same way (it makes bigSity one shared list for the two of you).
+   For photos, also run `bigSity/bigSity-food/supabase/photos.sql` the same way (a private photo folder for the two of you; friends with the view-only link see photos only while sharing is on).
    Only run `schema.sql` once. If the app later says the database "isn't fully set up" or "permission denied", run just `supabase/grants.sql` the same way (it's safe to repeat).
 4. Turn off email confirmation, so sign-in doesn't depend on emails:
    **Authentication**, then **Sign In / Providers**, then **Email**. Switch **Confirm email** off and save.

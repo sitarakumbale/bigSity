@@ -6,7 +6,7 @@
   const load = () => JSON.parse(localStorage.getItem(DB_KEY) || "null") ||
     { users: [], households: [], members: [], restaurants: [], ratings: [], dishes: [], events: [], event_interest: [] };
   const _load = load;
-  const loadFull = () => { const db = _load(); for (const k of ["users", "households", "members", "restaurants", "ratings", "dishes", "events", "event_interest", "event_calendar_adds"]) db[k] ||= []; return db; };
+  const loadFull = () => { const db = _load(); for (const k of ["users", "households", "members", "restaurants", "ratings", "dishes", "photos", "events", "event_interest", "event_calendar_adds"]) db[k] ||= []; return db; };
   const save = (db) => localStorage.setItem(DB_KEY, JSON.stringify(db));
   const uuid = () => crypto.randomUUID();
   const nowIso = () => new Date().toISOString();
@@ -29,6 +29,7 @@
       restaurants: () => db.restaurants.filter((r) => r.household_id === hh),
       ratings: () => db.ratings.filter((r) => rids.has(r.restaurant_id)),
       dishes: () => db.dishes.filter((d) => rids.has(d.restaurant_id)),
+      photos: () => db.photos.filter((d) => rids.has(d.restaurant_id)),
     }[table]();
   }
 
@@ -84,6 +85,11 @@
             row = { id: uuid(), note: "", added_by: me, created_at: nowIso(), ...row };
             if (row.added_by !== me || !inHH(row.restaurant_id)) return err("new row violates row-level security policy");
           }
+          if (t === "photos") {
+            row = { id: uuid(), added_by: me, created_at: nowIso(), ...row };
+            const pre = `${hh}/${row.restaurant_id}/`;
+            if (row.added_by !== me || !inHH(row.restaurant_id) || !row.path.startsWith(pre) || !row.thumb_path.startsWith(pre)) return err("new row violates row-level security policy");
+          }
           if (t === "event_calendar_adds") { row.user_id ??= me; row.created_at = nowIso(); }
           if (t === "event_interest") {
             row.user_id ??= me;
@@ -109,7 +115,7 @@
         if (t === "events") return err("permission denied");
         const rows = new Set(visible(db, t).filter(match).filter((r) => (t === "ratings" || t === "event_interest" ? r.user_id === me : t === "dishes" ? r.added_by === me : true)));
         db[t] = db[t].filter((r) => !rows.has(r));
-        if (t === "restaurants") { const ids = new Set([...rows].map((r) => r.id)); db.ratings = db.ratings.filter((x) => !ids.has(x.restaurant_id)); db.dishes = db.dishes.filter((x) => !ids.has(x.restaurant_id)); }
+        if (t === "restaurants") { const ids = new Set([...rows].map((r) => r.id)); db.ratings = db.ratings.filter((x) => !ids.has(x.restaurant_id)); db.dishes = db.dishes.filter((x) => !ids.has(x.restaurant_id)); db.photos = db.photos.filter((x) => !ids.has(x.restaurant_id)); }
         save(db);
         return { data: null, error: null };
       }
@@ -151,6 +157,7 @@
         website: r.website, status: r.status, visited: r.visited, created_at: r.created_at,
         ratings: Object.fromEntries(db.ratings.filter((x) => x.restaurant_id === r.id).map((x) => [x.user_id, x.value])),
         dishes: db.dishes.filter((d) => d.restaurant_id === r.id).map((d) => ({ name: d.name, note: d.note, by: d.added_by })),
+        photos: (db.photos || []).filter((x) => x.restaurant_id === r.id).sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).map((x) => ({ path: x.path, thumb: x.thumb_path, by: x.added_by, at: x.created_at })),
       }));
       return { data: { people, restaurants }, error: null };
     },
@@ -188,6 +195,39 @@
           const db = loadFull();
           if (name !== "get_shared_list" && !uid()) return err("Please sign in first.");
           const res = rpcs[name](db, args); save(db); return res;
+        },
+        // Storage: files kept as data URLs in localStorage (test photos only). Same folder rules as photos.sql.
+        storage: {
+          from() {
+            const FILES = "mockfiles";
+            const files = () => JSON.parse(localStorage.getItem(FILES) || "{}");
+            const canSee = (path) => {
+              const db = loadFull(), hh = path.split("/")[0];
+              return uid() ? myHH(db) === hh : db.households.some((h) => h.id === hh && h.share_enabled);
+            };
+            return {
+              async upload(path, blob) {
+                if (!uid() || myHH(loadFull()) !== path.split("/")[0]) return { data: null, error: { message: "new row violates row-level security policy" } };
+                const data = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
+                const f = files();
+                if (f[path]) return { data: null, error: { message: "The resource already exists" } };
+                f[path] = data;
+                localStorage.setItem(FILES, JSON.stringify(f));
+                window.__mockUploads = (window.__mockUploads || []).concat({ path, size: blob.size });
+                return { data: { path }, error: null };
+              },
+              async createSignedUrls(paths) {
+                const f = files();
+                return { data: paths.map((p) => (f[p] && canSee(p) ? { path: p, signedUrl: f[p], error: null } : { path: p, signedUrl: null, error: "Object not found" })), error: null };
+              },
+              async remove(paths) {
+                const f = files();
+                for (const p of paths) if (uid() && myHH(loadFull()) === p.split("/")[0]) delete f[p];
+                localStorage.setItem(FILES, JSON.stringify(f));
+                return { data: paths, error: null };
+              },
+            };
+          },
         },
         channel() { const ch = { on: () => ch, subscribe: () => ch }; return ch; },
       };
